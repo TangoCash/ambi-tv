@@ -29,6 +29,9 @@
 
 #define LOGNAME      "video-fmt: "
 #define CROP_LIMIT	5
+// Side bars have to be equally wide and stable for about a second.
+#define PILLARBOX_TOLERANCE      6
+#define PILLARBOX_CONFIRM_FRAMES 30
 
 const char *v4l2_string_from_fourcc(uint32_t fourcc)
 {
@@ -225,7 +228,7 @@ static int ambitv_video_fmt_detect_crop_for_frame_yuyv(int crop[4],
 left_done:
 
 		// right
-		for (i = w * 2; i > 2 * w - w / 8; i -= 4)
+		for (i = w * 2 - 4; i > 2 * w - w / 8; i -= 4)
 		{
 			tcnt = 0;
 			for (j = 0; j < 32; j++)
@@ -237,7 +240,7 @@ left_done:
 				{
 					if (++tcnt > CROP_LIMIT)
 					{
-						crop[1] = (w * 2 - i) >> 1;
+						crop[1] = (w * 2 - 4 - i) >> 1;
 						goto right_done;
 					}
 				}
@@ -269,19 +272,19 @@ right_done:
 top_done:
 
 		// bottom
-		for (i = h; i > h - h / 5; i--)
+		for (i = h - 1; i > h - h / 5; i--)
 		{
 			tcnt = 0;
 			for (j = 0; j < 32; j++)
 			{
-				unsigned char *pix = &(((unsigned char *) pixbuf)[ss[j]
+				unsigned char *pix = &(((unsigned char *) pixbuf)[sx * j
 							+ i * bytesperline]);
 				if (luminance_threshold < pix[0]
 					&& luminance_threshold < pix[2])
 				{
 					if (++tcnt > CROP_LIMIT)
 					{
-						crop[2] = h - i;
+						crop[2] = h - 1 - i;
 						goto bottom_done;
 					}
 				}
@@ -340,14 +343,14 @@ static int ambitv_video_fmt_detect_crop_for_frame_uyvy(int crop[4], int luminanc
 left_done:
 
 		// right
-		for (i = w * 2; i > 2 * w - w / 8; i -= 4)
+		for (i = w * 2 - 4; i > 2 * w - w / 8; i -= 4)
 		{
 			for (j = 0; j < 32; j++)
 			{
 				unsigned char *pix = &(((unsigned char *)pixbuf)[i + ss[j] * bytesperline]);
 				if (luminance_threshold < pix[1] && luminance_threshold < pix[3])
 				{
-					crop[1] = (w * 2 - i) >> 1;
+					crop[1] = (w * 2 - 4 - i) >> 1;
 					goto right_done;
 				}
 			}
@@ -375,14 +378,14 @@ right_done:
 top_done:
 
 		// bottom
-		for (i = h; i > h - h / 5; i--)
+		for (i = h - 1; i > h - h / 5; i--)
 		{
 			for (j = 0; j < 32; j++)
 			{
 				unsigned char *pix = &(((unsigned char *)pixbuf)[ss[j] + i * bytesperline]);
 				if (luminance_threshold < pix[1] && luminance_threshold < pix[3])
 				{
-					crop[2] = h - i;
+					crop[2] = h - 1 - i;
 					goto bottom_done;
 				}
 			}
@@ -448,4 +451,80 @@ int ambitv_video_fmt_detect_crop_for_frame(int crop[4], int luminance_threshold,
 	}
 
 	return ret;
+}
+
+// Returns the distance of the picture content from the left (dir = 1) or right
+// (dir = -1) border in pixels, or max_depth if there is only black up to there.
+static int ambitv_video_fmt_bar_width(const unsigned char *pixbuf, int dir, int max_depth, int luminance_threshold,
+	int w, int h, int bytesperline, int y_offset)
+{
+	int depth, j;
+
+	for (depth = 0; depth < max_depth; depth += 2)
+	{
+		int x = (dir > 0) ? depth : (w & ~1) - 2 - depth;
+		int num_bright = 0;
+
+		for (j = 0; j < 32; j++)
+		{
+			const unsigned char *pix = &pixbuf[2 * x + (j * h / 32) * bytesperline + y_offset];
+
+			if (luminance_threshold < pix[0] && luminance_threshold < pix[2] && ++num_bright > CROP_LIMIT)
+				return depth;
+		}
+	}
+
+	return max_depth;
+}
+
+void ambitv_video_fmt_apply_pillarbox(struct ambitv_pillarbox_state *state, int crop[4], int luminance_threshold,
+	const void *pixbuf, int w, int h, int bytesperline, enum ambitv_video_format fmt)
+{
+	int left, right, bar, letterbox, y_offset;
+	// 4:3 content leaves 1/8 of the width on each side, allow a bit more
+	int max_depth = w / 7, min_depth = w / 16;
+
+	if (NULL == pixbuf || (ambitv_video_format_yuyv != fmt && ambitv_video_format_uyvy != fmt))
+		return;
+
+	y_offset = (ambitv_video_format_uyvy == fmt) ? 1 : 0;
+	luminance_threshold += 16;
+	bytesperline = bytesperline ? bytesperline : 2 * w;
+
+	left = ambitv_video_fmt_bar_width(pixbuf, 1, max_depth, luminance_threshold, w, h, bytesperline, y_offset);
+	right = ambitv_video_fmt_bar_width(pixbuf, -1, max_depth, luminance_threshold, w, h, bytesperline, y_offset);
+	bar = MIN(left, right);
+	letterbox = MIN(crop[0], crop[2]);
+
+	if (bar <= min_depth)
+	{
+		// there is picture content at the border
+		state->width = state->num_frames = 0;
+	}
+	else if (state->width > 0)
+	{
+		// Keep the bars if the picture is dark, but follow if they get smaller.
+		if (bar < state->width - PILLARBOX_TOLERANCE)
+			state->width = bar;
+	}
+	else if (left < max_depth && right < max_depth && abs(left - right) <= PILLARBOX_TOLERANCE
+		&& bar * h > letterbox * w)
+	{
+		if (0 == state->num_frames || abs(bar - state->candidate) > PILLARBOX_TOLERANCE)
+		{
+			state->candidate = bar;
+			state->num_frames = 0;
+		}
+
+		if (++state->num_frames >= PILLARBOX_CONFIRM_FRAMES)
+			state->width = state->candidate;
+	}
+	else
+		state->num_frames = 0;
+
+	if (state->width > 0)
+	{
+		crop[0] = crop[2] = 0;
+		crop[1] = crop[3] = state->width & ~1;
+	}
 }

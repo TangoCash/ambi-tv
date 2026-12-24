@@ -50,6 +50,7 @@ struct v4l2_grab
 	int req_buffers;
 	int crop[4];   // top, right, bottom, left
 	int auto_crop_luminance;
+	struct ambitv_pillarbox_state pillarbox;
 
 	int fd;
 
@@ -376,6 +377,10 @@ static int ambitv_v4l2_grab_read_frame(struct v4l2_grab *grabber)
 		&& ambitv_video_fmt_detect_crop_for_frame(&auto_crop[0], grabber->auto_crop_luminance,
 			buffers[buf.index].start, grabber->width, grabber->height, grabber->bytesperline, grabber->fmt) < 0)
 		memset(auto_crop, 0, sizeof(int) * 4);
+
+	if (grabber->auto_crop_luminance >= 0)
+		ambitv_video_fmt_apply_pillarbox(&grabber->pillarbox, auto_crop, grabber->auto_crop_luminance,
+			buffers[buf.index].start, grabber->width, grabber->height, grabber->bytesperline, grabber->fmt);
 
 	// apply crop
 	switch (grabber->fmt)
@@ -754,6 +759,7 @@ ambitv_v4l2_grab_create(const char *name, int argc, char **argv)
 		grab_priv->dev_name = strdup(DEFAULT_DEV_NAME);
 		grab_priv->req_buffers = DEFAULT_NUM_BUFFERS;
 		grab_priv->fd = -1;
+		memset(&grab_priv->pillarbox, 0, sizeof(grab_priv->pillarbox));
 		grab_priv->auto_crop_luminance = -1;
 
 		grab_priv->source_component = grabber;

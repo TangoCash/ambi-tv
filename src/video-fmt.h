@@ -36,6 +36,19 @@ enum ambitv_video_format v4l2_to_ambitv_video_format(uint32_t fourcc);
 int ambitv_video_fmt_avg_rgb_for_block(unsigned char *rgb, const void *pixbuf, int x, int y, int w, int h, int bytesperline,
 	enum ambitv_video_format fmt, int coarseness);
 
+// Tracks black bars on the left and right (4:3 content on a 16:9 screen).
+struct ambitv_pillarbox_state
+{
+	int width;        // current width of each bar in pixels, 0 if there are none
+	int candidate;    // width that has to be confirmed before it is used
+	int num_frames;   // number of frames the candidate has been stable for
+};
+
+// Updates the state with a new frame and applies the bars to crop (top, right,
+// bottom, left). Bars are either at the top/bottom or on the left/right.
+void ambitv_video_fmt_apply_pillarbox(struct ambitv_pillarbox_state *state, int crop[4], int luminance_threshold,
+	const void *pixbuf, int w, int h, int bytesperline, enum ambitv_video_format fmt);
+
 int ambitv_video_fmt_detect_crop_for_frame(
 	int crop[4], int luminance_threshold, const void *pixbuf, int w, int h, int bytesperline, enum ambitv_video_format fmt);
 
