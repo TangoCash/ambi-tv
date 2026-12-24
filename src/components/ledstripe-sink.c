@@ -181,11 +181,15 @@ static int ambitv_ledstripe_commit_outputs(struct ambitv_sink_component *compone
 	}
 	else
 	{
-		volatile uint8_t *pwm_raw = pwm_dev.device->pwm_raw;
-		int maxcount = ledstripe->num_leds;
+		volatile uint8_t *pwm_raw;
 		int bitpos = 31;
 		int bytepos;
 		int i, j, k, l, chan;
+
+		if (NULL == pwm_dev.device)
+			return -1;
+
+		pwm_raw = pwm_dev.device->pwm_raw;
 
 		for (chan = 0; chan < RPI_PWM_CHANNELS; chan++)         // Channel
 		{
@@ -235,9 +239,6 @@ static int ambitv_ledstripe_commit_outputs(struct ambitv_sink_component *compone
 			}
 		}
 
-		// Ensure the CPU data cache is flushed before the DMA is started.
-		__clear_cache((char *) pwm_raw, (char *) &pwm_raw[PWM_BYTE_COUNT(maxcount, pwm_dev.freq) + TRAILING_LEDS]);
-
 		// Wait for any previous DMA operation to complete.
 		if (pwm_dev_wait(&pwm_dev))
 		{
@@ -245,6 +246,7 @@ static int ambitv_ledstripe_commit_outputs(struct ambitv_sink_component *compone
 		}
 
 		dma_start(&pwm_dev);
+		ret = 0;
 	}
 
 	if (ledstripe->num_bbuf)
@@ -414,9 +416,9 @@ static void ambitv_ledstripe_clear_leds(struct ambitv_sink_component *component)
 		{
 			case LED_TYPE_APA10x:
 			{
-				intptr_t *outp = (intptr_t *)(ledstripe->out + ledstripe->use_leader);
+				uint32_t *outp = (uint32_t *)(ledstripe->out + ledstripe->use_leader);
 
-				for (i = 0; i < ledstripe->num_leds; i++)
+				for (i = 0; i < ledstripe->actual_num_leds; i++)
 				{
 					*(outp++) = 0xE0;
 				}
@@ -519,7 +521,15 @@ static int ambitv_ledstripe_start(struct ambitv_sink_component *component)
 		pwm_dev.channel[0].count = ledstripe->actual_num_leds;
 		pwm_dev.channel[0].gpionum = ledstripe->dev_pin;
 		pwm_dev.channel[0].invert = ledstripe->dev_inverse;
-		pwm_dev_init(&pwm_dev);
+
+		ret = pwm_dev_init(&pwm_dev);
+		if (ret < 0)
+		{
+			ambitv_log(ambitv_log_error,
+				LOGNAME "failed to initialize PWM/DMA for '%s' (unsupported Raspberry Pi model or no root privileges?).\n",
+				ledstripe->dev_name);
+			goto errReturn;
+		}
 	}
 	ambitv_ledstripe_clear_leds(component);
 
@@ -544,7 +554,7 @@ static int ambitv_ledstripe_stop(struct ambitv_sink_component *component)
 			ledstripe->fd = -1;
 		}
 	}
-	else
+	else if (NULL != pwm_dev.device)
 	{
 		pwm_dev_fini(&pwm_dev);
 	}

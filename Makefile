@@ -19,11 +19,14 @@
 #
 
 CFLAGS = -Wall
-LDFLAGS = -lpthread -lm
+LDFLAGS = -lpthread -lm -lrt
 CC = gcc
 
 ifdef RPI_ENABLE
+# these flags only exist for 32-bit ARM, 64-bit systems use the compiler defaults
+ifneq ($(filter arm%,$(shell $(CC) -dumpmachine)),)
 	CFLAGS += -march=armv6 -mfpu=vfp -mfloat-abi=hard
+endif
 else
 	CFLAGS += -std=gnu99 -Wno-int-to-pointer-cast -Wno-pointer-to-int-cast -Wno-unused-result
 endif

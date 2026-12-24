@@ -42,8 +42,6 @@ extern "C" {
 #include "pwm.h"
 
 
-#define TRAILING_LEDS			 10
-
 #define TARGET_FREQ              800000   // Can go as low as 400000
 #define GPIO_PIN                 18
 #define DMA                      5

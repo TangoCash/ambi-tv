@@ -38,6 +38,7 @@
 #include <fcntl.h>
 #include <sys/mman.h>
 #include <signal.h>
+#include <time.h>
 
 #include "mailbox.h"
 #include "clk.h"
@@ -52,6 +53,10 @@
 #define BUS_TO_PHYS(x)                           ((x)&~0xC0000000)
 
 #define OSC_FREQ                                 19200000   // crystal frequency
+#define OSC_FREQ_PI4                             54000000   // Pi 4 crystal frequency
+
+/* Minimum time for the reset to occur between two frames in microseconds. */
+#define LED_RESET_WAIT_TIME                      300
 
 /* 3 colors, 8 bits per byte, 3 symbols per bit + 55uS low for reset signal */
 #define LED_RESET_uS                             55
@@ -79,8 +84,21 @@ pwm_dev_t pwm_dev =
 	},
 };
 
-// ARM gcc built-in function, fortunately works when root w/virtual addrs
-void __clear_cache(char *begin, char *end);
+/**
+ * Provides monotonic timestamp in microseconds.
+ *
+ * @returns  Current timestamp in microseconds or 0 on error.
+ */
+static uint64_t get_microsecond_timestamp(void)
+{
+	struct timespec t;
+
+	if (clock_gettime(CLOCK_MONOTONIC, &t) != 0)
+		return 0;
+
+	return (uint64_t) t.tv_sec * 1000000 + t.tv_nsec / 1000;
+}
+
 /**
  * Iterate through the channels and find the largest led count.
  *
@@ -241,11 +259,15 @@ static int setup_pwm(pwm_dev_t *pwm_dev)
 	int maxcount = max_channel_led_count(pwm_dev);
 	uint32_t freq = pwm_dev->freq;
 	int32_t byte_count;
+	uint32_t osc_freq = OSC_FREQ;
+
+	if (pwm_dev->rpi_hw->type == RPI_HWVER_TYPE_PI4)
+		osc_freq = OSC_FREQ_PI4;
 
 	stop_pwm(pwm_dev);
 
-	// Setup the PWM Clock - Use OSC @ 19.2Mhz w/ 3 clocks/tick
-	cm_pwm->div = CM_PWM_DIV_PASSWD | CM_PWM_DIV_DIVI(OSC_FREQ / (3 * freq));
+	// Setup the PWM Clock - Use OSC (19.2Mhz, 54Mhz on the Pi 4) w/ 3 clocks/tick
+	cm_pwm->div = CM_PWM_DIV_PASSWD | CM_PWM_DIV_DIVI(osc_freq / (3 * freq));
 	cm_pwm->ctl = CM_PWM_CTL_PASSWD | CM_PWM_CTL_SRC_OSC;
 	cm_pwm->ctl = CM_PWM_CTL_PASSWD | CM_PWM_CTL_SRC_OSC | CM_PWM_CTL_ENAB;
 	usleep(10);
@@ -287,7 +309,7 @@ static int setup_pwm(pwm_dev_t *pwm_dev)
 
 	dma_cb->source_ad = addr_to_bus(device, device->pwm_raw);
 
-	dma_cb->dest_ad = (uint32_t) & ((pwm_t *)PWM_PERIPH_PHYS)->fif1;
+	dma_cb->dest_ad = (uintptr_t) & ((pwm_t *)PWM_PERIPH_PHYS)->fif1;
 	dma_cb->txfr_len = byte_count;
 	dma_cb->stride = 0;
 	dma_cb->nextconbk = 0;
@@ -311,6 +333,12 @@ void dma_start(pwm_dev_t *pwm_dev)
 	pwm_dev_device_t *device = pwm_dev->device;
 	volatile dma_t *dma = device->dma;
 	uint32_t dma_cb_addr = device->dma_cb_addr;
+	static uint64_t next_start = 0;
+	uint64_t now = get_microsecond_timestamp();
+
+	// Give the LEDs enough time to latch the previous frame.
+	if (now < next_start)
+		usleep(next_start - now);
 
 	dma->cs = RPI_DMA_CS_RESET;
 	usleep(10);
@@ -324,6 +352,10 @@ void dma_start(pwm_dev_t *pwm_dev)
 		RPI_DMA_CS_PANIC_PRIORITY(15) |
 		RPI_DMA_CS_PRIORITY(15) |
 		RPI_DMA_CS_ACTIVE;
+
+	// 24 bits per LED
+	next_start = get_microsecond_timestamp() + LED_RESET_WAIT_TIME +
+		(uint64_t) max_channel_led_count(pwm_dev) * 24 * 1000000 / pwm_dev->freq;
 }
 
 /**
@@ -371,7 +403,7 @@ void pwm_raw_init(pwm_dev_t *pwm_dev)
 {
 	volatile uint32_t *pwm_raw = (uint32_t *) pwm_dev->device->pwm_raw;
 	int maxcount = max_channel_led_count(pwm_dev);
-	int wordcount = ((PWM_BYTE_COUNT(maxcount, pwm_dev->freq) + TRAILING_LEDS) / sizeof(uint32_t)) /
+	int wordcount = (PWM_BYTE_COUNT(maxcount, pwm_dev->freq) / sizeof(uint32_t)) /
 		RPI_PWM_CHANNELS;
 	int chan;
 
@@ -412,18 +444,18 @@ void pwm_dev_cleanup(pwm_dev_t *pwm_dev)
 	{
 		videocore_mbox_t *mbox = &device->mbox;
 
-		unmapmem(mbox->virt_addr, mbox->size);
-		mem_unlock(mbox->handle, mbox->mem_ref);
-		mem_free(mbox->handle, mbox->mem_ref);
+		if (mbox->virt_addr)
+			unmapmem(mbox->virt_addr, mbox->size);
+		if (mbox->bus_addr)
+			mem_unlock(mbox->handle, mbox->mem_ref);
+		if (mbox->mem_ref)
+			mem_free(mbox->handle, mbox->mem_ref);
 		mbox_close(mbox->handle);
 
 		mbox->handle = -1;
 	}
 
-	if (device)
-	{
-		free(device);
-	}
+	free(device);
 	pwm_dev->device = NULL;
 }
 
@@ -462,6 +494,14 @@ int pwm_dev_init(pwm_dev_t *pwm_dev)
 	}
 	device = pwm_dev->device;
 
+	// Initialize all pointers to NULL.  Any non-NULL pointers will be freed on cleanup.
+	memset(device, 0, sizeof(*device));
+	device->mbox.handle = -1;
+	for (chan = 0; chan < RPI_PWM_CHANNELS; chan++)
+	{
+		pwm_dev->channel[chan].leds = NULL;
+	}
+
 	// Determine how much physical memory we need for DMA
 	device->mbox.size = PWM_BYTE_COUNT(max_channel_led_count(pwm_dev), pwm_dev->freq) +
 		sizeof(dma_cb_t);
@@ -471,30 +511,26 @@ int pwm_dev_init(pwm_dev_t *pwm_dev)
 	device->mbox.handle = mbox_open();
 	if (device->mbox.handle == -1)
 	{
-		return -1;
+		goto err;
 	}
 
 	device->mbox.mem_ref = mem_alloc(device->mbox.handle, device->mbox.size, PAGE_SIZE,
 			rpi_hw->videocore_base == 0x40000000 ? 0xC : 0x4);
 	if (device->mbox.mem_ref == 0)
 	{
-		return -1;
+		goto err;
 	}
 
 	device->mbox.bus_addr = mem_lock(device->mbox.handle, device->mbox.mem_ref);
 	if (device->mbox.bus_addr == (uint32_t) ~0UL)
 	{
-		mem_free(device->mbox.handle, device->mbox.size);
-		return -1;
+		device->mbox.bus_addr = 0;
+		goto err;
 	}
 	device->mbox.virt_addr = mapmem(BUS_TO_PHYS(device->mbox.bus_addr), device->mbox.size);
-
-	// Initialize all pointers to NULL.  Any non-NULL pointers will be freed on cleanup.
-	device->pwm_raw = NULL;
-	device->dma_cb = NULL;
-	for (chan = 0; chan < RPI_PWM_CHANNELS; chan++)
+	if (!device->mbox.virt_addr)
 	{
-		pwm_dev->channel[chan].leds = NULL;
+		goto err;
 	}
 
 	device->dma_cb = (dma_cb_t *)device->mbox.virt_addr;
@@ -516,20 +552,19 @@ int pwm_dev_init(pwm_dev_t *pwm_dev)
 	// Initialize the GPIO pins
 	if (gpio_init(pwm_dev))
 	{
-		unmap_registers(pwm_dev);
 		goto err;
 	}
 
 	// Setup the PWM, clocks, and DMA
 	if (setup_pwm(pwm_dev))
 	{
-		unmap_registers(pwm_dev);
 		goto err;
 	}
 
 	return 0;
 
 err:
+	unmap_registers(pwm_dev);
 	pwm_dev_cleanup(pwm_dev);
 
 	return -1;
