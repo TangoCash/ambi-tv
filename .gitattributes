@@ -1,0 +1,6 @@
+# Textdateien immer mit LF speichern und auschecken
+* text=auto eol=lf
+
+# Binärdateien
+*.jpg binary
+*.png binary
