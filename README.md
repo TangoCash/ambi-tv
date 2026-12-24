@@ -335,4 +335,4 @@ Nicht vergessen: statt "color" die Farben "red", "green" oder "blue" einsetzen.
 ## Tools
 
 Für Linux-Receiver mit Neutrino und installierten Plugins FlexMenü, Input und MessageBox liegt in "tools/" das Script "ambi-tv-config", mit welchem man ambi-tv vom Receiver aus menügesteuert kontrollieren und parametrieren kann. Einige Screenshots der Menüs, welche einige Möglichkeiten der Steuerung demonstrieren sind [hier](doc/ambi-config.jpg) zusammengestellt. 
-Receiver mit Neutrino und LUA-Unterstützung können das ebenfalls in "tools/" liegende LUA-Script verwenden.
+Receiver mit Neutrino und LUA-Unterstützung können das ebenfalls in "tools/" liegende LUA-Script verwenden. Dazu "ambi-tv-config_lua.lua" und "ambi-tv-config_lua.cfg" in das Plugin-Verzeichnis kopieren (z.B. "/var/tuxbox/plugins") und die Plugins neu laden. IP-Adresse und Port des Raspi werden im Plugin unter "Netzwerkeinstellungen" eingetragen. Das LUA-Script benötigt ein ambi-tv mit der oben beschriebenen API.

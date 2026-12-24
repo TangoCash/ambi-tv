@@ -71,15 +71,15 @@ case "$2" in
 ;;
 
 "imred")
-	dointensity_min=`expr substr $2 2 10`
+	dointensity_min=`expr substr $2 3 10`
 ;;
 
 "imgreen")
-	dointensity_min=`expr substr $2 2 10`
+	dointensity_min=`expr substr $2 3 10`
 ;;
 
 "imblue")
-	dointensity_min=`expr substr $2 2 10`
+	dointensity_min=`expr substr $2 3 10`
 ;;
 
 "gred")
@@ -199,11 +199,11 @@ fi
 
 if [ ! -z $dointensity_min ]
 then
-	ival=`wget -q -Y off -O- http://$RASPI?intensity-min-"$dointensity"=`
+	ival=`wget -q -Y off -O- http://$RASPI?intensity-min-"$dointensity_min"=`
 	ival=`input l="###%" t="Minimalintensit~at" d=$ival`;
 	if [ $ival -ge 0 -a $ival -le 100 ]
 	then
-		wget -q -Y off -O /dev/null "http://$RASPI?intensity-min-$dointensity=$ival"
+		wget -q -Y off -O /dev/null "http://$RASPI?intensity-min-$dointensity_min=$ival"
 	fi
 fi
 
