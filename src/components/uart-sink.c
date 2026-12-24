@@ -235,7 +235,7 @@ ambitv_uart_set_output_to_rgb(
 
 				idx -= ambitv_special_sinkcommand_gamma_red;
 				if (g)
-					ret = uart->gamma[idx] * 100;
+					ret = (int) (uart->gamma[idx] * 100 + 0.5);
 				else
 				{
 					uart->gamma[idx] = (double) r / 100.0;

@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2c3742">
+<title>ambi-tv</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+	--wall: #2c3742;
+	--panel: #35424f;
+	--screen: #10161c;
+	--text: #f1ece1;
+	--quiet: #b3c0ca;
+	--lamp: #ffc979;
+	--light: 1;
+	--top: #6fb7ff; --right: #ff8a5c; --bottom: #ffd27a; --left: #7be0b0;
+	color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+	margin: 0; overflow-x: hidden; -webkit-text-size-adjust: 100%; background: var(--wall); color: var(--text);
+	font: 1rem/1.45 ui-rounded, "Nunito Sans", "Trebuchet MS", "Segoe UI", sans-serif;
+}
+main {
+	max-width: 38rem; margin: 0 auto;
+	padding: 0 max(1.25rem, env(safe-area-inset-right)) 3rem max(1.25rem, env(safe-area-inset-left));
+}
+button, input { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 3px; }
+
+/* the tv is the switch, its light on the wall shows the state */
+.room { padding: 4.5rem 0 4rem; }
+.tv {
+	position: relative; display: block; width: min(68%, 21rem); aspect-ratio: 16 / 9;
+	margin: 0 auto; padding: 0; border: 0; background: none; cursor: pointer;
+}
+.glow { position: absolute; inset: 0; opacity: calc(.25 + .75 * var(--light)); transition: opacity .3s; }
+.glow i { position: absolute; filter: blur(34px); transition: background .3s; }
+.glow i:nth-child(1) { inset: -16% 4% 60%; background: var(--top); }
+.glow i:nth-child(2) { inset: 4% -10% 4% 60%; background: var(--right); }
+.glow i:nth-child(3) { inset: 60% 4% -16%; background: var(--bottom); }
+.glow i:nth-child(4) { inset: 4% 60% 4% -10%; background: var(--left); }
+.off .glow { opacity: 0; }
+.screen {
+	position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center;
+	gap: .15rem; padding: 1rem; border-radius: 5px; background: var(--screen);
+}
+.screen strong { font-size: 1.3rem; line-height: 1.2; font-weight: 600; }
+.screen span { color: var(--quiet); font-size: .9rem; }
+
+.note, #controls { position: relative; }
+.note { margin: 0 0 1.5rem; padding: .75rem 1rem; border-left: 4px solid var(--lamp); background: var(--panel); }
+h2 { margin: 2.25rem 0 .75rem; font-size: 1.1rem; font-weight: 600; }
+
+.modes { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0 1.5rem; }
+.modes button {
+	min-height: 2.9rem; padding: .5rem .25rem .5rem 1.6rem; border: 0; border-bottom: 1px solid #4a5a68;
+	background: none; text-align: left; cursor: pointer; position: relative;
+}
+.modes button::before {
+	content: ""; position: absolute; left: .2rem; top: 50%; width: .65rem; height: .65rem;
+	margin-top: -.33rem; border: 2px solid var(--quiet); border-radius: 50%;
+}
+.modes button[aria-pressed=true] { color: var(--lamp); }
+.modes button[aria-pressed=true]::before { border-color: var(--lamp); background: var(--lamp); }
+
+.row { display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 3.4rem; gap: .75rem; align-items: center; min-height: 2.75rem; }
+.row output { text-align: right; font-variant-numeric: tabular-nums; }
+input[type=range] { width: 100%; height: 2.75rem; margin: 0; accent-color: var(--lamp); }
+input[type=color] { width: 100%; height: 2.5rem; padding: 0; border: 0; background: none; cursor: pointer; }
+input[type=checkbox] { width: 1.25rem; height: 1.25rem; margin: 0 .6rem 0 0; accent-color: var(--lamp); }
+/* hue around, saturation outwards; the brightness has its own slider */
+.wheel {
+	position: relative; width: min(82%, 17rem); aspect-ratio: 1; margin: 1rem auto 1.25rem; border-radius: 50%;
+	background: radial-gradient(closest-side, #fff, transparent),
+		conic-gradient(#f00, #ff0, #0f0, #0ff, #00f, #f0f, #f00);
+	cursor: crosshair; touch-action: none; -webkit-user-select: none; user-select: none;
+}
+.wheel i {
+	position: absolute; width: 2.25rem; height: 2.25rem; margin: -1.125rem; border-radius: 50%;
+	border: 3px solid #fff; box-shadow: 0 0 0 2px var(--screen); pointer-events: none;
+}
+.checks label { display: flex; align-items: center; min-height: 2.75rem; }
+details { margin-top: 1.5rem; border-top: 1px solid #4a5a68; }
+summary { padding: .9rem 0; font-size: 1.1rem; font-weight: 600; cursor: pointer; }
+h3 { margin: 1rem 0 0; font-size: 1rem; font-weight: 600; color: var(--quiet); }
+[hidden] { display: none !important; }
+@media (max-width: 26rem) {
+	.row { grid-template-columns: 7.4rem minmax(0, 1fr) 3.4rem; gap: .5rem; }
+	.tv { width: 74%; }
+}
+/* phone held sideways: tv on the left, controls on the right */
+@media (max-height: 30rem) and (min-width: 40rem) {
+	main { max-width: none; display: grid; grid-template-columns: 40% minmax(0, 1fr); gap: 0 3.5rem; }
+	.room { position: sticky; top: 0; align-self: start; padding: 4rem 0 3rem; }
+	.tv { width: 82%; }
+	.note { margin: 1rem 0; }
+	.note, #controls { grid-column: 2; }
+	.room { grid-row: 1 / 3; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body class="off">
+<main>
+	<h1 hidden>ambi-tv</h1>
+	<div class="room">
+		<button class="tv" id="power" aria-pressed="false">
+			<span class="glow" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+			<span class="screen"><strong id="now">ambi-tv</strong><span id="hint">Verbindung wird aufgebaut</span></span>
+		</button>
+	</div>
+
+	<p class="note" id="note" role="status" hidden></p>
+
+	<div id="controls" hidden>
+		<div id="main-values"></div>
+		<div class="row" id="color-row" hidden>
+			<label for="rgb">Feste Farbe</label><input type="color" id="rgb">
+		</div>
+
+		<div class="wheel" id="wheel" tabindex="0" role="slider" aria-label="Farbe, Pfeiltasten ändern Farbton und Sättigung"
+			aria-valuemin="0" aria-valuemax="359" hidden><i id="spot"></i></div>
+
+		<h2>Modus</h2>
+		<div class="modes" id="modes"></div>
+
+		<details id="tuning">
+			<summary>Farbabgleich</summary>
+			<h3>Intensität</h3><div id="intensity"></div>
+			<h3>Mindestintensität</h3><div id="intensity-min"></div>
+			<h3>Gamma</h3><div id="gamma"></div>
+		</details>
+
+		<details id="audio">
+			<summary>Audio</summary>
+			<div id="audio-values"></div>
+			<div class="checks" id="audio-checks"></div>
+		</details>
+	</div>
+</main>
+<script>
+"use strict";
+(function () {
+	var $ = function (id) { return document.getElementById(id); };
+	var state = null, pending = {}, busy = false, touched = 0, message = "", ranges = {}, checks = [];
+
+	function range(parent, key, label, max, step, unit) {
+		var row = document.createElement("div"), name = document.createElement("label");
+		var input = document.createElement("input"), out = document.createElement("output");
+		row.className = "row";
+		name.textContent = label;
+		name.htmlFor = input.id = "v-" + key;
+		input.type = "range"; input.min = 0; input.max = max; input.step = step;
+		input.oninput = function () { touched = Date.now(); show(); set(key, input.value); };
+		function show() { out.textContent = Number(input.value).toLocaleString("de") + unit; }
+		row.append(name, input, out);
+		$(parent).append(row);
+		ranges[key] = { row: row, set: function (v) { input.value = v; show(); } };
+	}
+
+	function check(key, bit, label) {
+		var name = document.createElement("label"), input = document.createElement("input");
+		input.type = "checkbox";
+		input.onchange = function () {
+			var v = state.values[key];
+			state.values[key] = v = input.checked ? v | bit : v & ~bit;
+			touched = Date.now();
+			set(key, v);
+		};
+		name.append(input, label);
+		$("audio-checks").append(name);
+		checks.push({ key: key, bit: bit, input: input });
+	}
+
+	range("main-values", "brightness", "Helligkeit", 100, 1, " %");
+	[["red", "Rot"], ["green", "Grün"], ["blue", "Blau"]].forEach(function (c) {
+		range("intensity", "intensity-" + c[0], c[1], 100, 1, " %");
+		range("intensity-min", "intensity-min-" + c[0], c[1], 100, 1, " %");
+		range("gamma", "gamma-" + c[0], c[1], 4, 0.05, "");
+	});
+	range("audio-values", "sensitivity", "Empfindlichkeit", 1000, 5, " %");
+	check("smoothing", 1, "Falloff: Pegel fallen langsam ab");
+	check("smoothing", 2, "Average: Mittelwert benachbarter Bänder");
+	check("smoothing", 4, "Integral: Pegel über die Zeit glätten");
+	check("linear", 1, "Lineare Anzeige");
+
+	// color wheel, the angle starts at the top like the css gradient
+	var hue = 0, sat = 0;
+
+	function wheelHex() {
+		return [0, 120, 240].map(function (offset) {
+			var d = Math.abs(((hue - offset) % 360 + 540) % 360 - 180);
+			var full = Math.min(1, Math.max(0, 2 - d / 60));
+			return ("0" + Math.round(255 * (1 - sat * (1 - full))).toString(16)).slice(-2);
+		}).join("").toUpperCase();
+	}
+
+	function wheelFrom(hex) {
+		var c = [0, 2, 4].map(function (i) { return parseInt(hex.substr(i, 2), 16); });
+		var max = Math.max.apply(null, c), d = max - Math.min.apply(null, c);
+		sat = max ? d / max : 0;
+		if (d) hue = 60 * (max === c[0] ? (c[1] - c[2]) / d + 6 : max === c[1] ? (c[2] - c[0]) / d + 2 : (c[0] - c[1]) / d + 4) % 360;
+	}
+
+	function wheelShow(hex) {
+		var a = hue * Math.PI / 180;
+		$("spot").style.left = 50 + 50 * sat * Math.sin(a) + "%";
+		$("spot").style.top = 50 - 50 * sat * Math.cos(a) + "%";
+		$("spot").style.background = "#" + hex;
+		$("wheel").setAttribute("aria-valuenow", Math.round(hue) % 360);
+		$("wheel").setAttribute("aria-valuetext", "#" + hex);
+	}
+
+	function light(color) {
+		["--top", "--right", "--bottom", "--left"].forEach(function (p) {
+			if (color) document.documentElement.style.setProperty(p, color);
+			else document.documentElement.style.removeProperty(p);
+		});
+	}
+
+	function wheelSend() {
+		var hex = wheelHex();
+		touched = Date.now();
+		wheelShow(hex);
+		light("#" + hex);
+		set("rgb", hex);
+	}
+
+	function wheelMove(e) {
+		var box = $("wheel").getBoundingClientRect(), r = box.width / 2;
+		var x = e.clientX - box.left - r, y = e.clientY - box.top - r;
+		hue = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360;
+		sat = Math.min(1, Math.hypot(x, y) / r);
+		wheelSend();
+	}
+
+	$("wheel").onpointerdown = function (e) { this.setPointerCapture(e.pointerId); wheelMove(e); };
+	$("wheel").onpointermove = function (e) { if (this.hasPointerCapture(e.pointerId)) wheelMove(e); };
+	$("wheel").onkeydown = function (e) {
+		if (e.key === "ArrowLeft") hue = (hue + 355) % 360;
+		else if (e.key === "ArrowRight") hue = (hue + 5) % 360;
+		else if (e.key === "ArrowUp") sat = Math.min(1, sat + .05);
+		else if (e.key === "ArrowDown") sat = Math.max(0, sat - .05);
+		else return;
+		e.preventDefault();
+		wheelSend();
+	};
+
+	function title(id) {
+		var m = state.modes[id];
+		return m ? m.title : "";
+	}
+
+	function render() {
+		var v = state.values, mode = state.modes[state.mode] || {}, style = document.documentElement.style;
+		var colorMode = state.modes.find(function (m) { return m.kind === "color"; });
+		var solid = mode.kind === "color" && v.rgb ? "#" + v.rgb : "";
+
+		document.body.className = state.on ? "" : "off";
+		$("power").setAttribute("aria-pressed", state.on);
+		$("now").textContent = state.on ? title(state.mode) : "Aus";
+		$("hint").textContent = state.on ? "Tippen zum Ausschalten" : "Tippen für " + title(state.mode);
+		style.setProperty("--light", (v.brightness === undefined ? 100 : v.brightness) / 100);
+		light(solid);
+
+		$("modes").replaceChildren.apply($("modes"), state.modes.map(function (m) {
+			var b = document.createElement("button");
+			b.textContent = m.title;
+			b.dataset.id = m.id;
+			b.setAttribute("aria-pressed", state.on && m.id === state.mode);
+			b.onclick = function () { set("mode", m.id); };
+			return b;
+		}));
+
+		Object.keys(ranges).forEach(function (key) {
+			ranges[key].row.hidden = v[key] === undefined;
+			if (v[key] !== undefined) ranges[key].set(v[key]);
+		});
+		checks.forEach(function (c) { c.input.checked = !!(v[c.key] & c.bit); });
+
+		// the wheel while the color is shown, otherwise a short cut to it
+		$("wheel").hidden = !(state.on && solid);
+		$("color-row").hidden = !colorMode || v.rgb === undefined || !$("wheel").hidden;
+		if (solid && wheelHex() !== v.rgb) wheelFrom(v.rgb);
+		if (solid) wheelShow(v.rgb);
+		if (v.rgb) { $("rgb").value = "#" + v.rgb.toLowerCase(); }
+		$("rgb").onchange = function () {
+			set("rgb", this.value.slice(1));
+			if (colorMode && !(state.on && mode.kind === "color")) set("mode", colorMode.id);
+		};
+		$("tuning").hidden = v["gamma-red"] === undefined;
+		$("audio").hidden = v.sensitivity === undefined;
+		$("controls").hidden = false;
+	}
+
+	function note() {
+		var text = message;
+		if (!text && state && state.on && state.waiting_for)
+			text = "Der Video-Grabber ist nicht erreichbar. ambi-tv verbindet sich neu, sobald er wieder da ist.";
+		$("note").hidden = !text;
+		if ($("note").textContent !== text) $("note").textContent = text;
+	}
+
+	function request(method, url) {
+		return fetch(url, { method: method, cache: "no-store" }).then(function (r) {
+			return r.json().then(function (data) {
+				if (!r.ok) throw { refused: data };
+				return data;
+			});
+		});
+	}
+
+	function received(data) {
+		var focus = document.activeElement && document.activeElement.dataset.id;
+		state = data;
+		message = "";
+		// do not move a slider while it is being dragged
+		if (Date.now() - touched > 700 && !Object.keys(pending).length) {
+			render();
+			if (focus !== undefined) {
+				var b = document.querySelector("[data-id='" + focus + "']");
+				if (b) b.focus();
+			}
+		} else
+			document.documentElement.style.setProperty("--light", data.values.brightness / 100);
+		note();
+	}
+
+	function failed(err) {
+		if (err && err.refused)
+			message = "Die Einstellung wurde nicht übernommen (" + (err.refused.key || err.refused.error) + ").";
+		else
+			message = "Keine Verbindung zu ambi-tv. Läuft der Dienst auf dem Raspberry Pi?";
+		note();
+	}
+
+	// one request at a time, a dragged slider only sends its latest value
+	function set(key, value) {
+		pending[key] = value;
+		flush();
+	}
+
+	function flush() {
+		var keys = Object.keys(pending);
+		if (busy || !keys.length) return;
+		var query = keys.map(function (k) { return k + "=" + encodeURIComponent(pending[k]); }).join("&");
+		pending = {};
+		busy = true;
+		request("POST", "/api/set?" + query).then(received, failed).then(function () { busy = false; flush(); });
+	}
+
+	function poll() {
+		if (document.hidden || busy) return;
+		request("GET", "/api/status").then(function (data) { if (!busy) received(data); }, failed);
+	}
+
+	$("power").onclick = function () { if (state) set("mode", state.on ? "off" : "on"); };
+	document.addEventListener("visibilitychange", poll);
+	setInterval(poll, 3000);
+	poll();
+})();
+</script>
+</body>
+</html>

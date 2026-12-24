@@ -285,7 +285,7 @@ static int ambitv_ledstripe_set_output_to_rgb(struct ambitv_sink_component *comp
 
 				idx -= ambitv_special_sinkcommand_gamma_red;
 				if (g)
-					ret = ledstripe->gamma[idx] * 100;
+					ret = (int) (ledstripe->gamma[idx] * 100 + 0.5);
 				else
 				{
 					ledstripe->gamma[idx] = (double) r / 100.0;

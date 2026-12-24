@@ -273,7 +273,7 @@ static int ambitv_udp_dnrgb_set_output_to_rgb(struct ambitv_sink_component *comp
 				idx -= ambitv_special_sinkcommand_gamma_red;
 
 				if (g)
-					ret = udp_dnrgb->gamma[idx] * 100;
+					ret = (int) (udp_dnrgb->gamma[idx] * 100 + 0.5);
 				else
 				{
 					udp_dnrgb->gamma[idx] = (double) r / 100.0;

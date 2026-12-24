@@ -6,3 +6,4 @@ bin/**
 *.o
 .DS_Store
 *__pycache__*
+src/webif-page.h

@@ -43,6 +43,7 @@ ETCDIR = /etc
 
 SRC_AMBITV = src/main.c src/video-fmt.c src/parse-conf.c src/component.c	\
 	src/registrations.c src/util.c src/program.c src/log.c src/color.c		\
+	src/webif.c																\
 	src/components/v4l2-grab-source.c										\
 	src/components/avg-color-processor.c									\
 	src/components/timer-source.c											\
@@ -88,7 +89,16 @@ udp-test-server: $(OBJ_TESTSRV)
 .c.o:
 	$(CC) $(CFLAGS) -c $< -o $@
 
+# the web page becomes a string constant, so that the program needs no other files
+src/webif-page.h: web/index.html
+	( echo 'static const char webif_page[] ='; \
+	  sed -e 's/\\/\\\\/g' -e 's/"/\\"/g' -e 's/^/"/' -e 's/$$/\\n"/' web/index.html; \
+	  echo ';' ) > $@
+
+src/webif.o: src/webif.c src/webif-page.h
+
 clean:
+	rm -f src/webif-page.h
 	rm -f $(OBJ_AMBITV)
 	rm -f $(OBJ_TESTSRV)
 	rm -rf bin
