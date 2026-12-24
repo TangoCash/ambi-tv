@@ -99,7 +99,8 @@ static int avg_rgb_for_block_yuyv(unsigned char *rgb, const void *pixbuf, int x,
 	if (0 == bytesperline)
 		bytesperline = 2 * w;
 
-	x = (x >> 2) << 2;
+	// two pixels share their u/v values
+	x &= ~1;
 
 	for (i = x; i < x + w; i += 2 * coarseness)
 	{
@@ -140,7 +141,8 @@ static int avg_rgb_for_block_uyvy(unsigned char *rgb, const void *pixbuf, int x,
 	if (0 == bytesperline)
 		bytesperline = 2 * w;
 
-	x = (x >> 2) << 2;
+	// two pixels share their u/v values
+	x &= ~1;
 
 	for (i = x; i < x + w; i += 2 * coarseness)
 	{

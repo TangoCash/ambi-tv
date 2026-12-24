@@ -58,6 +58,18 @@ static int ambitv_edge_color_processor_handle_frame(struct ambitv_processor_comp
 	return 0;
 }
 
+// Centers a box of the given size on a led position. Boxes that would leave the
+// picture are moved inwards, so that every led is based on the same area.
+static int ambitv_edge_color_processor_box_start(int center, int size, int limit, int *len)
+{
+	int start;
+
+	*len = MIN(size, limit);
+	start = center - *len / 2;
+
+	return CONSTRAIN(start, 0, limit - *len);
+}
+
 static int ambitv_edge_color_processor_update_sink(struct ambitv_processor_component *processor,
 	struct ambitv_sink_component *sink)
 {
@@ -72,27 +84,20 @@ static int ambitv_edge_color_processor_update_sink(struct ambitv_processor_compo
 	{
 		n_out = sink->f_num_outputs(sink);
 
-		// TODO: CRAP
-		/*static int n = 0;
-		 for (i=0; i<n_out; i++) {
-		 sink->f_set_output_to_rgb(sink, i, (i==n) ? 255 : 0, 0, 0);
-		 }
-		 n = (n+1)%n_out;*/
-
 		for (i = 0; i < n_out; i++)
 		{
 			unsigned char rgb[3];
-			int x, y, x2, y2;
+			int x, y, w, h;
 
 			if (0 == sink->f_map_output_to_point(sink, i, edge->width, edge->height, &x, &y))
 			{
-				x = CONSTRAIN(x - (edge->boxsize[0] >> 1), 0, edge->width);
-				y = CONSTRAIN(y - (edge->boxsize[1] >> 1), 0, edge->height);
-				x2 = CONSTRAIN(x + (edge->boxsize[0] >> 1), 0, edge->width);
-				y2 = CONSTRAIN(y + (edge->boxsize[1] >> 1), 0, edge->height);
+				x = ambitv_edge_color_processor_box_start(x, edge->boxsize[0], edge->width, &w);
+				y = ambitv_edge_color_processor_box_start(y, edge->boxsize[1], edge->height, &h);
 
-				ambitv_video_fmt_avg_rgb_for_block(rgb, edge->frame, x, y, x2 - x, y2 - y, edge->bytesperline,
-					edge->fmt, 4);
+				if (w <= 0 || h <= 0)
+					continue;
+
+				ambitv_video_fmt_avg_rgb_for_block(rgb, edge->frame, x, y, w, h, edge->bytesperline, edge->fmt, 1);
 
 				sink->f_set_output_to_rgb(sink, i, rgb[0], rgb[1], rgb[2]);
 			}
@@ -212,7 +217,7 @@ ambitv_edge_color_processor_create(const char *name, int argc, char **argv)
 	{
 		struct ambitv_edge_processor_priv *priv = (struct ambitv_edge_processor_priv *) malloc(
 				sizeof(struct ambitv_edge_processor_priv));
-		memset(priv, 9, sizeof(struct ambitv_edge_processor_priv));
+		memset(priv, 0, sizeof(struct ambitv_edge_processor_priv));
 
 		edge_processor->priv = (void *) priv;
 
