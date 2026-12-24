@@ -179,7 +179,7 @@ static int ambitv_udp_dnrgb_commit_outputs(struct ambitv_sink_component *compone
 	if (udp_dnrgb->sockfd >= 0)
 	{
 		unsigned char buffer[UDP_OUT_MAXSIZE];
-		int remain_leds = udp_dnrgb->num_leds;
+		int remain_leds = udp_dnrgb->actual_num_leds; // without gaps ("X")
 		unsigned int start_led = 0;
 		unsigned int count_led = remain_leds > UDP_OUT_MAX_LED_IDX ? UDP_OUT_MAX_LED_IDX : remain_leds;
 
@@ -191,7 +191,7 @@ static int ambitv_udp_dnrgb_commit_outputs(struct ambitv_sink_component *compone
 			buffer[2] = start_led >> 8;
 			buffer[3] = start_led;
 
-			memcpy(&buffer[4], &udp_dnrgb->out[start_led], count_led * 3);
+			memcpy(&buffer[4], &udp_dnrgb->out[start_led * 3], count_led * 3);
 
 			ret = sendto(udp_dnrgb->sockfd, buffer, count_led * 3 + 4, 0, (const struct sockaddr *)&udp_dnrgb->servaddr, sizeof(udp_dnrgb->servaddr));
 
@@ -205,9 +205,9 @@ static int ambitv_udp_dnrgb_commit_outputs(struct ambitv_sink_component *compone
 			else
 				ret = 0;
 
-			start_led = count_led;
-			count_led = remain_leds - UDP_OUT_MAX_LED_IDX > UDP_OUT_MAX_LED_IDX ? UDP_OUT_MAX_LED_IDX : remain_leds - UDP_OUT_MAX_LED_IDX;
-			remain_leds = remain_leds - UDP_OUT_MAX_LED_IDX;
+			start_led += count_led;
+			remain_leds -= count_led;
+			count_led = remain_leds > UDP_OUT_MAX_LED_IDX ? UDP_OUT_MAX_LED_IDX : remain_leds;
 		}
 	}
 
@@ -386,6 +386,14 @@ static int ambitv_udp_dnrgb_num_outputs(struct ambitv_sink_component *component)
 {
 	struct ambitv_udp_dnrgb_priv *udp_dnrgb =	(struct ambitv_udp_dnrgb_priv *)component->priv;
 	return udp_dnrgb->num_leds;
+}
+
+static int ambitv_udp_dnrgb_led_for_output(struct ambitv_sink_component *component, int output)
+{
+	struct ambitv_udp_dnrgb_priv *udp_dnrgb = (struct ambitv_udp_dnrgb_priv *) component->priv;
+	intptr_t *outp = ambitv_udp_dnrgb_ptr_for_output(udp_dnrgb, output, NULL, NULL);
+
+	return outp ? (int) *outp : -1;
 }
 
 static int ambitv_udp_dnrgb_start(struct ambitv_sink_component *component)
@@ -758,6 +766,7 @@ struct ambitv_sink_component *ambitv_udp_dnrgb_create(const char *name, int argc
 		udp_dnrgb->f_start_sink            = ambitv_udp_dnrgb_start;
 		udp_dnrgb->f_stop_sink             = ambitv_udp_dnrgb_stop;
 		udp_dnrgb->f_num_outputs           = ambitv_udp_dnrgb_num_outputs;
+		udp_dnrgb->f_led_for_output        = ambitv_udp_dnrgb_led_for_output;
 		udp_dnrgb->f_set_output_to_rgb     = ambitv_udp_dnrgb_set_output_to_rgb;
 		udp_dnrgb->f_map_output_to_point   = ambitv_udp_dnrgb_map_output_to_point;
 		udp_dnrgb->f_commit_outputs        = ambitv_udp_dnrgb_commit_outputs;

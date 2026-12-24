@@ -43,6 +43,8 @@ struct ambitv_sink_component
 	int (*f_start_sink)(struct ambitv_sink_component *);
 	int (*f_stop_sink)(struct ambitv_sink_component *);
 	int (*f_num_outputs)(struct ambitv_sink_component *);
+	// position on the strip for an output, or -1 if there is no led (gap)
+	int (*f_led_for_output)(struct ambitv_sink_component *, int);
 	int (*f_map_output_to_point)(struct ambitv_sink_component *, int, int, int, int *, int *);
 	int (*f_set_output_to_rgb)(struct ambitv_sink_component *, int, int, int, int);
 	int (*f_commit_outputs)(struct ambitv_sink_component *);

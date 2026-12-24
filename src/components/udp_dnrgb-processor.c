@@ -36,7 +36,10 @@
 #include "../log.h"
 
 #define DEFAULT_PORT     21324
-#define MTU      1474
+#define MTU              1474
+#define DNRGB_MODE       4
+#define DNRGB_HEADER_LEN 4
+#define POLL_TIMEOUT_MS  32
 
 #define LOGNAME               "udp_dnrgb: "
 
@@ -44,64 +47,44 @@ struct ambitv_udp_dnrgb_processor
 {
 	int port;
 	int sockfd;
-	struct sockaddr_in servaddr, cliaddr;
+	struct sockaddr_in servaddr;
 };
-
-static int ambitv_udp_dnrgb_processor_handle_frame(struct ambitv_processor_component *component, void *frame,
-	int width, int height, int bytesperline, int fmt)
-{
-	//struct ambitv_udp_dnrgb_processor *dnrgb = (struct ambitv_udp_dnrgb_processor *) component->priv;
-
-	//dnrgb->offset = fmod(dnrgb->offset + dnrgb->step, 1.0);
-	//printf("handle_frame: \n");
-
-	return 0;
-}
 
 static int ambitv_udp_dnrgb_processor_update_sink(struct ambitv_processor_component *processor,
 	struct ambitv_sink_component *sink)
 {
-	//printf("update sink1: \n");
-	int n_out, ret = 0;
-	struct pollfd pollStruct[1];
-
+	int ret = 0;
 	struct ambitv_udp_dnrgb_processor *dnrgb = (struct ambitv_udp_dnrgb_processor *) processor->priv;
 
-	if (sink->f_num_outputs && sink->f_set_output_to_rgb && dnrgb->sockfd > 0)
+	if (sink->f_num_outputs && sink->f_led_for_output && sink->f_set_output_to_rgb && dnrgb->sockfd >= 0)
 	{
-        unsigned int len, n;
-        unsigned char buffer[MTU];
+		struct pollfd pfd = { .fd = dnrgb->sockfd, .events = POLLIN };
 
-		n_out = sink->f_num_outputs(sink);
-		//printf("n_out : %d \n", n_out);
+		if (poll(&pfd, 1, POLL_TIMEOUT_MS) == 1)
+		{
+			unsigned char buffer[MTU];
+			ssize_t n = recvfrom(dnrgb->sockfd, buffer, sizeof(buffer), 0, NULL, NULL);
 
-		pollStruct[0].fd = dnrgb->sockfd;
-        pollStruct[0].events = POLLIN;
-        pollStruct[0].revents = 0;
+			// anything that is not a complete DNRGB packet is ignored
+			if (n >= DNRGB_HEADER_LEN && DNRGB_MODE == buffer[0])
+			{
+				int n_out = sink->f_num_outputs(sink);
+				int first_led = (buffer[2] << 8) | buffer[3];
+				int num_leds = (n - DNRGB_HEADER_LEN) / 3;
+				int i;
 
-        if( poll(pollStruct, 1, 32) == 1)
-        {
-        //printf("update sink2: \n");
-		len = sizeof(dnrgb->cliaddr);  //len is value/result
-		n = recvfrom(dnrgb->sockfd, (unsigned char *)buffer, MTU, 0, (struct sockaddr *) &dnrgb->cliaddr, &len);
+				// the packet is ordered by strip position, the outputs by screen edge
+				for (i = 0; i < n_out; i++)
+				{
+					int idx = sink->f_led_for_output(sink, i) - first_led;
 
-		printf("Received : %d bytes\n", n);
-		printf("Mode : %x\n", buffer[0]);
-		printf("Wait : %x\n", buffer[1]);
-
-		uint16_t led = ((buffer[3] << 0) & 0xFF) + ((buffer[2] << 8) & 0xFF00);
-		unsigned int count = (n - 4) / 3;
-		printf("Led index start from %d count %d\n", led, count);
-
-        for (uint16_t i = 4; i < n -2; i += 3)
-        {
-            printf("for %d\n",led);
-            if (led >= n_out) break;
-            sink->f_set_output_to_rgb(sink, led, buffer[i], buffer[i+1], buffer[i+2]);
-            printf("<LED %d 0x%02x : 0x%02x : 0x%02x>\n", led, buffer[i], buffer[i+1], buffer[i+2]);
-            led++;
-        }
-
+					if (idx >= 0 && idx < num_leds)
+					{
+						unsigned char *rgb = &buffer[DNRGB_HEADER_LEN + 3 * idx];
+						sink->f_set_output_to_rgb(sink, i, rgb[0], rgb[1], rgb[2]);
+					}
+				}
+			}
 		}
 	}
 	else
@@ -109,7 +92,7 @@ static int ambitv_udp_dnrgb_processor_update_sink(struct ambitv_processor_compon
 
 	if (sink->f_commit_outputs)
 		sink->f_commit_outputs(sink);
-    //printf("update sink end: \n");
+
 	return ret;
 }
 
@@ -182,7 +165,7 @@ static void ambitv_udp_dnrgb_processor_print_configuration(struct ambitv_process
 static void ambitv_udp_dnrgb_processor_free(struct ambitv_processor_component *component)
 {
     struct ambitv_udp_dnrgb_processor *dnrgb = (struct ambitv_udp_dnrgb_processor *) component->priv;
-    if (dnrgb->sockfd > 0)
+    if (dnrgb->sockfd >= 0)
     {
         close(dnrgb->sockfd);
     }
@@ -221,7 +204,6 @@ ambitv_udp_dnrgb_processor_create(const char *name, int argc, char **argv)
         }
 
         memset(&priv->servaddr, 0, sizeof(priv->servaddr));
-        memset(&priv->cliaddr, 0, sizeof(priv->cliaddr));
         // Filling server information
         priv->servaddr.sin_family    = AF_INET; // IPv4
         priv->servaddr.sin_addr.s_addr = INADDR_ANY;

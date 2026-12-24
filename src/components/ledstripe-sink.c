@@ -447,6 +447,14 @@ static int ambitv_ledstripe_num_outputs(struct ambitv_sink_component *component)
 	return ledstripe->num_leds;
 }
 
+static int ambitv_ledstripe_led_for_output(struct ambitv_sink_component *component, int output)
+{
+	struct ambitv_ledstripe_priv *ledstripe = (struct ambitv_ledstripe_priv *) component->priv;
+	intptr_t *outp = ambitv_ledstripe_ptr_for_output(ledstripe, output, NULL, NULL);
+
+	return outp ? (int) *outp : -1;
+}
+
 static int ambitv_ledstripe_start(struct ambitv_sink_component *component)
 {
 	int ret = 0;
@@ -1036,6 +1044,7 @@ ambitv_ledstripe_create(const char *name, int argc, char **argv)
 		ledstripe->f_start_sink = ambitv_ledstripe_start;
 		ledstripe->f_stop_sink = ambitv_ledstripe_stop;
 		ledstripe->f_num_outputs = ambitv_ledstripe_num_outputs;
+		ledstripe->f_led_for_output = ambitv_ledstripe_led_for_output;
 		ledstripe->f_set_output_to_rgb = ambitv_ledstripe_set_output_to_rgb;
 		ledstripe->f_map_output_to_point = ambitv_ledstripe_map_output_to_point;
 		ledstripe->f_commit_outputs = ambitv_ledstripe_commit_outputs;

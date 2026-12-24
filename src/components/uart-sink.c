@@ -346,6 +346,14 @@ ambitv_uart_num_outputs(struct ambitv_sink_component *component)
 	return uart->num_leds;
 }
 
+static int ambitv_uart_led_for_output(struct ambitv_sink_component *component, int output)
+{
+	struct ambitv_uart_priv *uart = (struct ambitv_uart_priv *) component->priv;
+	intptr_t *outp = ambitv_uart_ptr_for_output(uart, output, NULL, NULL);
+
+	return outp ? (int) *outp : -1;
+}
+
 static int
 ambitv_uart_start(struct ambitv_sink_component *component)
 {
@@ -813,6 +821,7 @@ ambitv_uart_create(const char *name, int argc, char **argv)
 		uart->f_start_sink            = ambitv_uart_start;
 		uart->f_stop_sink             = ambitv_uart_stop;
 		uart->f_num_outputs           = ambitv_uart_num_outputs;
+		uart->f_led_for_output        = ambitv_uart_led_for_output;
 		uart->f_set_output_to_rgb     = ambitv_uart_set_output_to_rgb;
 		uart->f_map_output_to_point   = ambitv_uart_map_output_to_point;
 		uart->f_commit_outputs        = ambitv_uart_commit_outputs;

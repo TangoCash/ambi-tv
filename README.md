@@ -182,6 +182,13 @@ Im Moment unterstützt ambi-tv folgende Komponententypen mit ihren Einstellungen
 
 - `color`: Bestimmt die Start-Farbe des Leuchtbalkens im hexadezimalen Format RRGGBB (FF0000 ist rot, 00FF00 grün, FFFF00 gelb usw.).
 
+**udp_dnrgb-processor**: Empfängt LED-Farben über das Netzwerk im DNRGB-Format (UDP), z.B. von einem zweiten ambi-tv mit `udp_dnrgb-sink`, und gibt sie an die Senke weiter. Als Quelle dient eine `timer-source`. Pro Timer-Durchlauf wird höchstens ein Paket verarbeitet, `millis` sollte deshalb klein gewählt werden (z.B. `1`). Andere oder unvollständige Pakete werden ignoriert. Die Farben werden nach der LED-Position auf dem Stripe zugeordnet, Sender und Empfänger müssen also die gleiche LED-Nummerierung verwenden.
+
+- `name`: Der Instanzenname des Prozessors, unter welchem er mit den eingestellten Parametern in den Programmen verwendet werden kann.  
+- `port`: Der UDP-Port, auf welchem Daten empfangen werden. Standard ist `21324`. Der Port wird bereits beim Programmstart auf allen Netzwerkschnittstellen und ohne Zugriffsschutz geöffnet, er sollte also nur im eigenen Netz erreichbar sein. Auf demselben Rechner kann nur ein Programm den Port belegen, der LED-Simulator verwendet ihn ebenfalls.
+
+In der `ambi-tv.conf` ist ein auskommentiertes Beispiel enthalten.
+
 **audio-processor**: Verarbeitet die erfaßten Audio-Daten mittels FFT und wandelt sie in Farben um.
 
 - `name`: Der Instanzenname des Prozessors, unter welchem er mit den eingestellten Parametern in den Programmen verwendet werden kann.  
@@ -219,6 +226,25 @@ Es können mehrere Filter gleichzeitig aktiviert werden indem deren Zahlen addie
 - `intensity-min-red`: Legt die Minimalhelligkeit der roten LEDs in Prozent der vollen Helligkeit fest. Gültig sind Werte von 0..100.  
 - `intensity-min-green`: Legt die Minimalhelligkeit der grünen LEDs in Prozent der vollen Helligkeit fest. Gültig sind Werte von 0..100.  
 - `intensity-min-blue`: Legt die Minimalhelligkeit der blauen LEDs in Prozent der vollen Helligkeit fest. Gültig sind Werte von 0..100.  
+
+**udp_dnrgb-sink**: Sendet die LED-Farben im DNRGB-Format per UDP an einen Empfänger im Netzwerk, z.B. an den LED-Simulator oder ein zweites ambi-tv mit `udp_dnrgb-processor`. Ein Beispiel zeigt die `ambi-tv-udp.conf`.
+
+- `name`: Der Instanzenname der Senke, unter welchem sie mit den eingestellten Parametern in den Programmen verwendet werden kann.  
+- `udp-host`: Die IP-Adresse des Empfängers.
+- `udp-port`: Der UDP-Port des Empfängers, z.B. `21324`.
+- Die Parameter `leds-*`, `led-inset-*`, `gamma-*`, `blended-frames`, `overall-brightness`, `intensity-*` und `intensity-min-*` entsprechen denen der `ledstripe-sink`.
+
+## LED-Simulator
+
+Mit dem Simulator in "ledsim/" läßt sich ambi-tv ohne LED-Stripe und Grabber testen. Er stellt das Bild der ersten Kamera des Rechners über die virtuelle Webcam `/dev/video10` bereit (das Kernelmodul lädt er bei Bedarf per sudo) und zeigt die per UDP auf Port 21324 empfangenen LED-Farben in einem Fenster an. LED-Anzahl und Bildränder liest er aus der `ambi-tv-ledsim.conf`, muß also aus dem Verzeichnis "ledsim" gestartet werden:
+
+    cd ledsim
+    pip install -r requirements.txt
+    python3 ledsim.py
+
+Danach wird ambi-tv in einer zweiten Konsole aus dem Projektverzeichnis gestartet:
+
+    bin/ambi-tv -f ledsim/ambi-tv-ledsim.conf
 
 ## ambi-tv erweitern
 
