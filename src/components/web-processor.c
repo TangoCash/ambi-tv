@@ -19,6 +19,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <math.h>
 #include <unistd.h>
 #include <getopt.h>
@@ -172,6 +173,7 @@ ambitv_web_processor_create(const char *name, int argc, char **argv)
 		struct ambitv_web_processor_priv *priv =
 			(struct ambitv_web_processor_priv *)malloc(sizeof(struct ambitv_web_processor_priv));
 
+		memset(priv, 0, sizeof(*priv));
 		web_processor->priv = (void *)priv;
 
 		web_processor->f_print_configuration  = ambitv_web_processor_print_configuration;

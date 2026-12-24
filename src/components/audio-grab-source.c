@@ -379,6 +379,7 @@ ambitv_audio_grab_create(const char *name, int argc, char **argv)
 		if (NULL == grab_priv)
 			goto errReturn;
 
+		memset(grab_priv, 0, sizeof(*grab_priv));
 		grabber->priv = grab_priv;
 
 		grab_priv->dev_name = strdup(DEFAULT_DEV_NAME);

@@ -19,6 +19,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "avg-color-processor.h"
 
@@ -85,6 +86,7 @@ ambitv_avg_color_processor_create(const char *name, int argc, char **argv)
 		struct ambitv_avg_processor_priv *priv = (struct ambitv_avg_processor_priv *) malloc(
 				sizeof(struct ambitv_avg_processor_priv));
 
+		memset(priv, 0, sizeof(*priv));
 		avg_processor->priv = (void *) priv;
 
 		avg_processor->f_consume_frame = ambitv_avg_color_processor_handle_frame;

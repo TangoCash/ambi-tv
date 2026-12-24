@@ -19,6 +19,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <math.h>
 #include <unistd.h>
 #include <getopt.h>
@@ -178,7 +179,7 @@ static int ambitv_mood_light_processor_configure(struct ambitv_processor_compone
 					char *eptr = NULL;
 					long nbuf = strtol(optarg, &eptr, 10);
 
-					if ('\0' == *eptr && nbuf >= 0)
+					if (optarg != eptr && '\0' == *eptr && nbuf >= 0 && nbuf <= 2)
 					{
 						mood_priv->mode = nbuf;
 					}
@@ -232,6 +233,7 @@ ambitv_mood_light_processor_create(const char *name, int argc, char **argv)
 
 		mood_light_processor->priv = (void *) priv;
 
+		memset(priv, 0, sizeof(*priv));
 		priv->step = DEFAULT_STEP;
 
 		mood_light_processor->f_print_configuration = ambitv_mood_light_processor_print_configuration;
