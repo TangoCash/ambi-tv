@@ -61,12 +61,12 @@ static int ambitv_audio_grab_open_device(struct audio_grab *grabber)
 	int ret = 0;
 
 	// alsa: open device to capture audio
-	if ((errno = snd_pcm_open(&grabber->handle, grabber->dev_name, SND_PCM_STREAM_CAPTURE, 0)) < 0)
+	ret = snd_pcm_open(&grabber->handle, grabber->dev_name, SND_PCM_STREAM_CAPTURE, 0);
+	if (ret < 0)
 	{
-		ambitv_log(ambitv_log_error, LOGNAME "failed to open '%s': %d (%s).\n", grabber->dev_name, errno,
-			snd_strerror(errno));
-
-		ret = -errno;
+		ambitv_log(ambitv_log_error, LOGNAME "failed to open '%s': %d (%s).\n", grabber->dev_name, ret,
+			snd_strerror(ret));
+		grabber->handle = NULL;
 	}
 
 	return ret;
