@@ -602,7 +602,7 @@ static int ambitv_main_configure(int argc, char **argv)
 	};
 	while (1)
 	{
-		c = getopt_long(argc, argv, "b:f:hp:", lopts, NULL);
+		c = getopt_long(argc, argv, "b:f:hp:s:", lopts, NULL);
 
 		if (c < 0)
 			break;
@@ -834,7 +834,7 @@ errReturn: if (sockfd > -1)
 	tt.c_lflag = tt_orig;
 	tcsetattr(STDIN_FILENO, TCSANOW, &tt);
 
-#if ENABLE_RPI
+#if RPI_ENABLE
 	if (conf.gpio_fd >= 0)
 		ambitv_gpio_close_button_irq(conf.gpio_fd, conf.gpio_idx);
 #endif
