@@ -86,7 +86,7 @@ Folgende Parameter akzeptiert ambi-tv beim Start:
 - `-f/--file [path]`: Der Pfad zum Konfigurationsfile, welches verwendet werden soll. Ohne Angabe wird `/etc/ambi-tv.conf` verwendet.
 - `-h,--help`: Gibt einen Hilfebildschirm aus und beendet dann das Programm wieder.
 - `-p,--program [i]`: Programmnummer, welche ambi-tv beim Start aktivieren soll. Standardmäßig ist das die `0`, also das erste Programm.
-- `-s,--socketport [i]`: Port, auf welchem das Programm auf eingehende Kommunikation auf dem Web-Interface lauscht. Standardmäßig ist das der Port 16384. Die Web-Oberfläche hat zusätzlich einen eigenen Port, siehe [Web-Interface](#web-interface).
+- `-s,--socketport [i]`: Zusätzlicher Port für das Web-Interface, z.B. `16384` für ältere Plugins, die diesen Port fest eingetragen haben. Ohne Angabe gibt es nur den Port aus der Konfigurationsdatei, siehe [Web-Interface](#web-interface).
 
 Wurde ambi-tv von der Konsole aus gestartet, kann mit der Leertaste zwischen den einzelnen Programmen in der Reihenfolge durchgeschaltet werden, in welcher sie im Konfigurationsfile definiert wurden.  
 Mit der `t`-Taste kann man zwischen Pause und Programmlauf hin- und herschalten. Im Pause-Modus sind alle Komponenten deaktiviert.
@@ -258,13 +258,13 @@ Neu geschriebene Komponenten müssen in `registrations.c` durch Hinzufügen zu L
 
 ambi-tv bringt eine eigene Bedienoberfläche mit, die im Browser am PC, Tablet oder Handy unter `http://raspi:8080/` läuft. Dort kann man das Ambilight ein- und ausschalten, den Modus wählen, eine feste Farbe setzen und Helligkeit, Farbabgleich und (falls vorhanden) die Audiowerte verändern. Die Änderungen wirken sofort, werden aber nicht in die Konfigurationsdatei geschrieben. Nach einem Neustart gelten also wieder die Werte von dort.
 
-Der Port wird in der Konfigurationsdatei eingestellt. Ohne Angabe ist es 8080, mit `0` wird die Oberfläche auf diesem Port abgeschaltet:
+Der Port wird in der Konfigurationsdatei eingestellt. Ohne Angabe ist es 8080, mit `0` wird das Web-Interface abgeschaltet:
 
     webif {
         port            8080
     }
 
-Unabhängig davon lauscht ambi-tv weiterhin auf dem Port 16384 (Kommandozeilenparameter `-s`), den ältere Plugins verwenden. Alle Aufrufe funktionieren auf beiden Ports. Es gibt keine Anmeldung: Jeder im gleichen Netz kann das Ambilight steuern. Deshalb gehören die Ports nicht ins Internet.
+Der früher verwendete Port 16384 ist nicht mehr automatisch offen. Ältere Plugins stellt man auf den neuen Port um, oder man startet ambi-tv mit `-s 16384`. Dann funktionieren alle Aufrufe auf beiden Ports. Es gibt keine Anmeldung: Jeder im gleichen Netz kann das Ambilight steuern. Deshalb gehört der Port nicht ins Internet.
 
 ### API
 
@@ -295,7 +295,7 @@ Die Antwort sieht aus wie bei `/api/status`. Ist ein Wert ungültig, wird nichts
 
 ### Einzelbefehle
 
-Die Steuerung von ambi-tv über Webinterface funktioniert von jedem beliebigen Gerät mit Web-Client (Browser, wget, curl o.Ä.) aus. Hier eine Beschreibung der Befehle und Parameter für das Webinterface (statt "raspi" die IP des Raspi, statt "port" den beim Start in der Kommandozeile als optionalen Parameter angegebenen Port [default 16384] und statt "color" die gewünschten Farben "red", "green" oder "blue" verwenden. "n" wird durch die gewünschten Ziffern ersetzt. Die Kombination mehrerer Parameter in einem Aufruf wird noch nicht unterstützt).
+Die Steuerung von ambi-tv über Webinterface funktioniert von jedem beliebigen Gerät mit Web-Client (Browser, wget, curl o.Ä.) aus. Hier eine Beschreibung der Befehle und Parameter für das Webinterface (statt "raspi" die IP des Raspi, statt "port" den in der Konfigurationsdatei eingestellten Port [default 8080] und statt "color" die gewünschten Farben "red", "green" oder "blue" verwenden. "n" wird durch die gewünschten Ziffern ersetzt. Die Kombination mehrerer Parameter in einem Aufruf wird noch nicht unterstützt).
 Um einen Wert abzufragen statt ihn zu setzen ist bei dem jeweiligen Aufruf hinter dem "=" nichts einzutragen. In diesem Fall antwortet ambi-tv statt mit "OK" oder "ERR" mit dem für diesen Parameter eingestellten Wert. "http://raspi:port?brightness=" würde dann zum Beispiel bei einer eingestellten Gesamthelligkeit von 90% mit "90" beantwortet werden.
 
 *Konfigurationsdatei auslesen:*  

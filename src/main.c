@@ -416,7 +416,7 @@ static void ambitv_usage(const char *name)
 		"\t-f/--file [path]         use the configuration file at [path] (default: %s).\n"
 		"\t-h,--help                display this help text.\n"
 		"\t-p,--program [i]         run the [i]-th program from the configuration file on start-up.\n"
-		"\t-s,--socketport [i]      set the socket port to communicate with %s (default: 16384).\n"
+		"\t-s,--socketport [i]      additional port to communicate with %s, f.e. 16384 for older plugins (default: none).\n"
 		"\n", p, DEFAULT_CONFIG_PATH, p);
 }
 
@@ -548,7 +548,7 @@ int main(int argc, char **argv)
 
 	conf.program_idx = 0;
 	conf.gpio_idx = -1;
-	conf.portno = 16384;
+	conf.portno = 0;
 	conf.web_port = DEFAULT_WEB_PORT;
 	conf.watch_stdin = 1;
 	conf.config_path = DEFAULT_CONFIG_PATH;
@@ -633,10 +633,11 @@ int main(int argc, char **argv)
 	webif_ops.f_is_on = ambitv_is_on;
 	webif_ops.f_set_mode = ambitv_set_mode;
 
-	// web page and api, the second port is the one of the older plugins
-	if (conf.web_port > 0 && conf.web_port != conf.portno)
+	// web page and api, optionally on a second port for older plugins
+	if (conf.web_port > 0)
 		(void) ambitv_webif_open(conf.web_port, &webif_ops);
-	(void) ambitv_webif_open(conf.portno, &webif_ops);
+	if (conf.portno > 0 && conf.portno != conf.web_port)
+		(void) ambitv_webif_open(conf.portno, &webif_ops);
 
 	ambitv_log(ambitv_log_info,
 		LOGNAME "************* start-up complete\n"

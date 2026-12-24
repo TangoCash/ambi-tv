@@ -6,7 +6,7 @@
 # Copyright (C) 2015 by SnowHead
 
 # configure IP and socket port of RASPI here if not done by call
-[ -z "$1" ] && RASPI=192.168.0.117:16384 || RASPI="$1"
+[ -z "$1" ] && RASPI=192.168.0.117:8080 || RASPI="$1"
 
 SMOOTH_FALLOFF=1
 SMOOTH_AVERAGE=2
