@@ -78,6 +78,9 @@ struct ambitv_source_component
 
 	pthread_t      thread;
 
+	// set by the source while its device is missing and it tries to get it back
+	volatile int   waiting;
+
 	int (*f_start_source)(struct ambitv_source_component *);
 	int (*f_run)(struct ambitv_source_component *);
 	int (*f_stop_source)(struct ambitv_source_component *);
@@ -97,6 +100,9 @@ void ambitv_component_print_configuration(void *component);
 int ambitv_component_activate(void *component);
 
 int ambitv_component_deactivate(void *component);
+
+// name of an active source that is waiting for its device, or NULL
+const char *ambitv_component_waiting_source(void);
 
 
 struct ambitv_source_component *

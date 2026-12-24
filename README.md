@@ -131,7 +131,7 @@ Im Moment unterstützt ambi-tv folgende Komponententypen mit ihren Einstellungen
 **v4l2-grab-source**: Der Video-Grabber mit video4linux -> mmap()-basierender Erfassung.  
 
 - `name`: Der Instanzenname der Quelle, unter welchem sie mit den eingestellten Parametern in den Programmen verwendet werden kann.  
-- `video-device`: Der Name des geladenen Video-Devices. In der Regel ist das `/dev/video0`.  
+- `video-device`: Der Name des geladenen Video-Devices. In der Regel ist das `/dev/video0`. Verliert der Grabber die USB-Verbindung, sucht ambi-tv ihn von selbst wieder, auch wenn er danach eine andere Nummer hat (z.B. `/dev/video1`). Bleibt er länger als etwa 10 Sekunden weg, wird auch ein anderer USB-Grabber verwendet.  
 - `video-norm`: Die genutzte Video-Norm. Es kann zwischen `PAL` (720x576 Pixel) und `NTSC` (720x480 Pixel) gewählt werden.  
 - `buffers`: Die vom Kernel für die Bilddaten angeforderten Puffer. Ein Wert zwischen 4 und 8 ist sinnvoll.  
 - `crop-top`, `crop-bottom`, `crop-left`, `crop-right`: Die Anzahl der Pixel, welche an den jeweiligen Rändern übersprungen und nicht ausgewertet werden sollen. Das ist zur Unterdrückung von Bildstörungen und Wandlungsartefakten sinnvoll.  

@@ -303,6 +303,22 @@ ambitv_component_deactivate(void *component)
 	return ret;
 }
 
+const char *
+ambitv_component_waiting_source(void)
+{
+	int i;
+
+	for (i = 0; i < ambitv_num_components; i++)
+	{
+		struct ambitv_source_component *source = (struct ambitv_source_component *)ambitv_components[i];
+
+		if (ambitv_component_type_source == source->type && source->active && source->waiting)
+			return source->name;
+	}
+
+	return NULL;
+}
+
 struct ambitv_source_component *
 ambitv_source_component_create(const char *name)
 {
