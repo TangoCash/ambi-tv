@@ -62,6 +62,7 @@ enum setting_target
 {
 	target_sink,
 	target_audio,
+	target_mood,
 	target_color
 };
 
@@ -93,6 +94,9 @@ static const struct setting settings[] =
 	{ "sensitivity", target_audio, ambitv_special_audiocommand_sensitivity, 1000, 0, 1, 1 },
 	{ "smoothing", target_audio, ambitv_special_audiocommand_smoothing, 7, 0, 1, 1 },
 	{ "linear", target_audio, ambitv_special_audiocommand_linear, 1, 0, 1, 1 },
+	// not "mood-mode", the old commands would take that for "mode"
+	{ "mood-type", target_mood, ambitv_special_moodcommand_mode, 2, 0, 1, 1 },
+	{ "mood-speed", target_mood, ambitv_special_moodcommand_speed, 100, 2, 100, 1 },
 	{ "rgb", target_color, 0, 0, 0, 1, 1 },
 };
 
@@ -279,9 +283,10 @@ static void *setting_component(const struct setting *setting)
 
 		default:
 		{
+			const char *group = (target_audio == setting->target) ? "audio-proc" :
+				(target_mood == setting->target) ? "mood" : "web";
 			struct ambitv_processor_component *processor =
-				(struct ambitv_processor_component *) find_active_or_any(
-					(target_audio == setting->target) ? "audio-proc" : "web");
+				(struct ambitv_processor_component *) find_active_or_any(group);
 
 			return (processor && ambitv_component_type_processor == processor->type && processor->f_consume_frame) ?
 				   processor : NULL;
@@ -306,6 +311,7 @@ static int setting_text(const struct setting *setting, char *text, size_t size)
 			break;
 
 		case target_audio:
+		case target_mood:
 			val = processor->f_consume_frame(processor, NULL, 0, 1, 0, setting->cmd);
 			break;
 
@@ -356,7 +362,7 @@ static int setting_apply(const struct setting *setting, const char *text)
 	else
 		val = (int) val * setting->set_scale;
 
-	if (target_audio == setting->target)
+	if (target_audio == setting->target || target_mood == setting->target)
 		return processor->f_consume_frame(processor, NULL, 0, 0, (int) val, setting->cmd);
 
 	return ((struct ambitv_sink_component *) component)->f_set_output_to_rgb(
@@ -416,6 +422,8 @@ static const char *program_kind(const struct ambitv_program *program)
 		{
 			if (strstr(component->name, "audio-proc"))
 				return "audio";
+			if (strstr(component->name, "mood"))
+				return "mood";
 			if (strstr(component->name, "web"))
 				return "color";
 		}

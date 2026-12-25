@@ -44,6 +44,12 @@ enum ambitv_special_audiocommand
 	ambitv_special_audiocommand_linear
 };
 
+enum ambitv_special_moodcommand
+{
+	ambitv_special_moodcommand_mode = 1000,	// must not be a video format, the timer passes one
+	ambitv_special_moodcommand_speed
+};
+
 enum ambitv_conf_parser_state
 {
 	ambitv_conf_parser_state_toplevel,

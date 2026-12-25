@@ -29,8 +29,10 @@
 #include "../color.h"
 #include "../util.h"
 #include "../log.h"
+#include "../parse-conf.h"
 
 #define DEFAULT_STEP          0.002
+#define MAX_MODE              2
 
 #define LOGNAME               "mood-light: "
 
@@ -41,10 +43,40 @@ struct ambitv_mood_light_processor
 	float offset;
 };
 
+// settings of the web interface, the speed is in hundredths
+static int ambitv_mood_light_processor_command(struct ambitv_mood_light_processor *mood, int cmd, int query, int val)
+{
+	switch (cmd)
+	{
+		case ambitv_special_moodcommand_mode:
+			if (query)
+				return mood->mode;
+			if (val < 0 || val > MAX_MODE)
+				return -1;
+			mood->mode = val;
+			return 0;
+
+		case ambitv_special_moodcommand_speed:
+			if (query)
+				return (int) (mood->step * 100000.0 + 0.5);
+			if (val < 0)
+				return -1;
+			mood->step = val / 100000.0;
+			return 0;
+
+		default:
+			return -1;
+	}
+}
+
 static int ambitv_mood_light_processor_handle_frame(struct ambitv_processor_component *component, void *frame,
 	int width, int height, int bytesperline, int fmt)
 {
 	struct ambitv_mood_light_processor *mood = (struct ambitv_mood_light_processor *) component->priv;
+
+	// the web interface passes a command instead of the format
+	if (NULL == frame && fmt >= ambitv_special_moodcommand_mode)
+		return ambitv_mood_light_processor_command(mood, fmt, height, bytesperline);
 
 	mood->offset = fmod(mood->offset + mood->step, 1.0);
 
@@ -179,7 +211,7 @@ static int ambitv_mood_light_processor_configure(struct ambitv_processor_compone
 					char *eptr = NULL;
 					long nbuf = strtol(optarg, &eptr, 10);
 
-					if (optarg != eptr && '\0' == *eptr && nbuf >= 0 && nbuf <= 2)
+					if (optarg != eptr && '\0' == *eptr && nbuf >= 0 && nbuf <= MAX_MODE)
 					{
 						mood_priv->mode = nbuf;
 					}
