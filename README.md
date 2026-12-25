@@ -61,6 +61,19 @@ Hier die Pinbelegung des Raspberry:
 
 Wie oben schon angemerkt, muß bei Verwendung von WS281x-LED das 3,3V-Ausgangssignal des Raspberry mit einem Transistor oder einem Pegelwandlerschaltkreis auf 5V angehoben werden. Ob man den Wandler invertierend oder nichtinvertierend aufbaut ist unerheblich. Man muß die mögliche Invertierung aber später in der Konfigurationsdatei berücksichtigen (`dev-inverse`).
 
+Schaltplan mit einem 74AHCT125 (nichtinvertierend, in der Konfigurationsdatei also `dev-inverse 0` eintragen):
+
+![Schaltplan Pegelwandler mit 74AHCT125](doc/74ahct125.svg)
+
+Die gleiche Schaltung als 3D-Ansicht auf einem Steckbrett (rot = 5V, blau = GND, grün = Daten). Der LED-Stripe wird direkt vom Netzteil versorgt, sein Strom ist für das Steckbrett zu hoch. Die Reihenfolge der Anschlüsse am Stripe ist je nach Hersteller verschieden, es gilt der Aufdruck:
+
+![3D-Ansicht der Schaltung auf einem Steckbrett](doc/74ahct125-3d.jpg)
+
+- Verwendet wird nur einer der vier Treiber. Die Eingänge der übrigen liegen auf GND, ihre Freigabe-Eingänge (OE) auf 5V. Damit sind sie abgeschaltet.
+- GND von Raspberry, Netzteil und LED-Stripe müssen miteinander verbunden sein. Die 5V des Netzteils dürfen nicht an einen GPIO-Pin gelangen.
+- Der 330Ω-Widerstand gehört in die Datenleitung kurz vor die erste LED, der Elko (mindestens 6,3V, Polung beachten) an die Einspeisung des Stripes und der 100nF-Kondensator direkt an den Baustein.
+- Es muß ein 74AH**CT**125 oder 74H**CT**125 sein. Die Typen ohne "T" (74AHC125, 74HC125) erkennen die 3,3V des Raspberry bei 5V Versorgung nicht sicher.
+
 Das HDMI-Signal wird von der zentralen Quelle an den HDMI-Splitter geführt und von dort auf den Fernseher und unseren HDMI-Grabber aufgeteilt.  
 
 ## Software Installation

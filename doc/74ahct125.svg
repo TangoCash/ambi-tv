@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 610" width="1020" height="610" font-family="Arial, Helvetica, sans-serif">
+<title>Pegelwandler mit 74AHCT125 zwischen Raspberry Pi und LED-Stripe</title>
+<rect width="1020" height="610" fill="#fff"/>
+<rect x="30" y="150" width="190" height="190" rx="4" fill="#e8f3ea" stroke="#222" stroke-width="2.5"/>
+<text x="125" y="185" text-anchor="middle" font-size="18" fill="#222" font-weight="bold">Raspberry Pi</text>
+<text x="210" y="246" text-anchor="end" font-size="16" fill="#222">P1/12 (GPIO 18)</text>
+<text x="210" y="306" text-anchor="end" font-size="16" fill="#222">P1/14 (GND)</text>
+<polyline points="220,300 250,300" fill="none" stroke="#1f4e9c" stroke-width="2.5"/>
+<text x="256" y="306" text-anchor="start" font-size="16" fill="#1f4e9c" font-weight="bold">GND</text>
+<rect x="450" y="110" width="170" height="330" rx="4" fill="#f1f1f1" stroke="#222" stroke-width="2.5"/>
+<path d="M520 110 a15 15 0 0 0 30 0" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="535" y="98" text-anchor="middle" font-size="18" fill="#222" font-weight="bold">74AHCT125</text>
+<text x="458" y="156" text-anchor="start" font-size="15" fill="#222">1OE</text>
+<polyline points="458,141 488,141" fill="none" stroke="#222" stroke-width="2.5"/>
+<text x="444" y="145" text-anchor="end" font-size="12" fill="#555">1</text>
+<polyline points="450,150 420,150" fill="none" stroke="#1f4e9c" stroke-width="2.5"/>
+<text x="414" y="156" text-anchor="end" font-size="16" fill="#1f4e9c" font-weight="bold">GND</text>
+<text x="458" y="198" text-anchor="start" font-size="15" fill="#222">1A</text>
+<text x="444" y="187" text-anchor="end" font-size="12" fill="#555">2</text>
+<text x="458" y="240" text-anchor="start" font-size="15" fill="#222">1Y</text>
+<text x="444" y="229" text-anchor="end" font-size="12" fill="#555">3</text>
+<text x="458" y="282" text-anchor="start" font-size="15" fill="#222">2OE</text>
+<polyline points="458,267 488,267" fill="none" stroke="#222" stroke-width="2.5"/>
+<text x="444" y="271" text-anchor="end" font-size="12" fill="#555">4</text>
+<polyline points="450,276 420,276" fill="none" stroke="#c4161c" stroke-width="2.5"/>
+<text x="414" y="282" text-anchor="end" font-size="16" fill="#c4161c" font-weight="bold">5 V</text>
+<text x="458" y="324" text-anchor="start" font-size="15" fill="#222">2A</text>
+<text x="444" y="313" text-anchor="end" font-size="12" fill="#555">5</text>
+<polyline points="450,318 420,318" fill="none" stroke="#1f4e9c" stroke-width="2.5"/>
+<text x="414" y="324" text-anchor="end" font-size="16" fill="#1f4e9c" font-weight="bold">GND</text>
+<text x="458" y="366" text-anchor="start" font-size="15" fill="#222">2Y</text>
+<text x="444" y="355" text-anchor="end" font-size="12" fill="#555">6</text>
+<polyline points="450,360 420,360" fill="none" stroke="#222" stroke-width="2.5"/>
+<text x="414" y="366" text-anchor="end" font-size="14" fill="#777">offen</text>
+<text x="458" y="408" text-anchor="start" font-size="15" fill="#222">GND</text>
+<text x="444" y="397" text-anchor="end" font-size="12" fill="#555">7</text>
+<polyline points="450,402 420,402" fill="none" stroke="#1f4e9c" stroke-width="2.5"/>
+<text x="414" y="408" text-anchor="end" font-size="16" fill="#1f4e9c" font-weight="bold">GND</text>
+<text x="612" y="156" text-anchor="end" font-size="15" fill="#222">VCC</text>
+<text x="626" y="145" text-anchor="start" font-size="12" fill="#555">14</text>
+<polyline points="620,150 650,150" fill="none" stroke="#c4161c" stroke-width="2.5"/>
+<text x="656" y="156" text-anchor="start" font-size="16" fill="#c4161c" font-weight="bold">5 V</text>
+<text x="612" y="198" text-anchor="end" font-size="15" fill="#222">4OE</text>
+<polyline points="612,183 582,183" fill="none" stroke="#222" stroke-width="2.5"/>
+<text x="626" y="187" text-anchor="start" font-size="12" fill="#555">13</text>
+<polyline points="620,192 650,192" fill="none" stroke="#c4161c" stroke-width="2.5"/>
+<text x="656" y="198" text-anchor="start" font-size="16" fill="#c4161c" font-weight="bold">5 V</text>
+<text x="612" y="240" text-anchor="end" font-size="15" fill="#222">4A</text>
+<text x="626" y="229" text-anchor="start" font-size="12" fill="#555">12</text>
+<polyline points="620,234 650,234" fill="none" stroke="#1f4e9c" stroke-width="2.5"/>
+<text x="656" y="240" text-anchor="start" font-size="16" fill="#1f4e9c" font-weight="bold">GND</text>
+<text x="612" y="282" text-anchor="end" font-size="15" fill="#222">4Y</text>
+<text x="626" y="271" text-anchor="start" font-size="12" fill="#555">11</text>
+<polyline points="620,276 650,276" fill="none" stroke="#222" stroke-width="2.5"/>
+<text x="656" y="282" text-anchor="start" font-size="14" fill="#777">offen</text>
+<text x="612" y="324" text-anchor="end" font-size="15" fill="#222">3OE</text>
+<polyline points="612,309 582,309" fill="none" stroke="#222" stroke-width="2.5"/>
+<text x="626" y="313" text-anchor="start" font-size="12" fill="#555">10</text>
+<polyline points="620,318 650,318" fill="none" stroke="#c4161c" stroke-width="2.5"/>
+<text x="656" y="324" text-anchor="start" font-size="16" fill="#c4161c" font-weight="bold">5 V</text>
+<text x="612" y="366" text-anchor="end" font-size="15" fill="#222">3A</text>
+<text x="626" y="355" text-anchor="start" font-size="12" fill="#555">9</text>
+<polyline points="620,360 650,360" fill="none" stroke="#1f4e9c" stroke-width="2.5"/>
+<text x="656" y="366" text-anchor="start" font-size="16" fill="#1f4e9c" font-weight="bold">GND</text>
+<text x="612" y="408" text-anchor="end" font-size="15" fill="#222">3Y</text>
+<text x="626" y="397" text-anchor="start" font-size="12" fill="#555">8</text>
+<polyline points="620,402 650,402" fill="none" stroke="#222" stroke-width="2.5"/>
+<text x="656" y="408" text-anchor="start" font-size="14" fill="#777">offen</text>
+<polyline points="220,240 300,240 300,192 450,192" fill="none" stroke="#1b7f3b" stroke-width="2.5"/>
+<polyline points="450,234 340,234 340,500 480,500" fill="none" stroke="#1b7f3b" stroke-width="2.5"/>
+<rect x="480" y="488" width="80" height="24" fill="#fff" stroke="#222" stroke-width="2.5"/>
+<text x="520" y="478" text-anchor="middle" font-size="16" fill="#222">330 &#937;</text>
+<polyline points="560,500 800,500" fill="none" stroke="#1b7f3b" stroke-width="2.5"/>
+<text x="645" y="490" text-anchor="start" font-size="16" fill="#1b7f3b">Daten (5 V)</text>
+<text x="306" y="184" text-anchor="start" font-size="14" fill="#1b7f3b">Daten (3,3 V)</text>
+<rect x="800" y="410" width="190" height="170" rx="4" fill="#fdf3df" stroke="#222" stroke-width="2.5"/>
+<text x="895" y="440" text-anchor="middle" font-size="18" fill="#222" font-weight="bold">LED-Stripe</text>
+<text x="895" y="462" text-anchor="middle" font-size="14" fill="#222">WS281x / SK6812</text>
+<text x="812" y="506" text-anchor="start" font-size="16" fill="#222">DIN</text>
+<text x="812" y="536" text-anchor="start" font-size="16" fill="#222">+5V</text>
+<text x="812" y="566" text-anchor="start" font-size="16" fill="#222">GND</text>
+<polyline points="800,530 770,530" fill="none" stroke="#c4161c" stroke-width="2.5"/>
+<text x="764" y="536" text-anchor="end" font-size="16" fill="#c4161c" font-weight="bold">5 V</text>
+<polyline points="800,560 770,560" fill="none" stroke="#1f4e9c" stroke-width="2.5"/>
+<text x="764" y="566" text-anchor="end" font-size="16" fill="#1f4e9c" font-weight="bold">GND</text>
+<rect x="800" y="110" width="190" height="120" rx="4" fill="#fbe6e6" stroke="#222" stroke-width="2.5"/>
+<text x="895" y="142" text-anchor="middle" font-size="18" fill="#222" font-weight="bold">5-V-Netzteil</text>
+<text x="812" y="176" text-anchor="start" font-size="16" fill="#222">+5V</text>
+<text x="812" y="211" text-anchor="start" font-size="16" fill="#222">GND</text>
+<polyline points="800,170 770,170" fill="none" stroke="#c4161c" stroke-width="2.5"/>
+<text x="764" y="176" text-anchor="end" font-size="16" fill="#c4161c" font-weight="bold">5 V</text>
+<polyline points="800,205 770,205" fill="none" stroke="#1f4e9c" stroke-width="2.5"/>
+<text x="764" y="211" text-anchor="end" font-size="16" fill="#1f4e9c" font-weight="bold">GND</text>
+<text x="770" y="274" text-anchor="middle" font-size="16" fill="#c4161c" font-weight="bold">5 V</text>
+<polyline points="770,280 770,314" fill="none" stroke="#c4161c" stroke-width="2.5"/>
+<polyline points="752,314 788,314" fill="none" stroke="#222" stroke-width="2.5"/>
+<polyline points="752,326 788,326" fill="none" stroke="#222" stroke-width="2.5"/>
+<polyline points="770,326 770,360" fill="none" stroke="#1f4e9c" stroke-width="2.5"/>
+<text x="770" y="378" text-anchor="middle" font-size="16" fill="#1f4e9c" font-weight="bold">GND</text>
+<text x="744" y="308" text-anchor="middle" font-size="18" fill="#222">+</text>
+<text x="798" y="316" text-anchor="start" font-size="14" fill="#222">1000 &#181;F</text>
+<text x="798" y="336" text-anchor="start" font-size="14" fill="#222">am Stripe</text>
+<text x="100" y="424" text-anchor="middle" font-size="16" fill="#c4161c" font-weight="bold">5 V</text>
+<polyline points="100,430 100,464" fill="none" stroke="#c4161c" stroke-width="2.5"/>
+<polyline points="82,464 118,464" fill="none" stroke="#222" stroke-width="2.5"/>
+<polyline points="82,476 118,476" fill="none" stroke="#222" stroke-width="2.5"/>
+<polyline points="100,476 100,510" fill="none" stroke="#1f4e9c" stroke-width="2.5"/>
+<text x="100" y="528" text-anchor="middle" font-size="16" fill="#1f4e9c" font-weight="bold">GND</text>
+<text x="128" y="466" text-anchor="start" font-size="14" fill="#222">100 nF, direkt an</text>
+<text x="128" y="486" text-anchor="start" font-size="14" fill="#222">Pin 14 und Pin 7</text>
+<text x="30" y="30" text-anchor="start" font-size="20" fill="#222" font-weight="bold">Pegelwandler 3,3 V auf 5 V mit 74AHCT125</text>
+<text x="30" y="56" text-anchor="start" font-size="15" fill="#555">Alle mit 5 V bzw. GND bezeichneten Punkte sind jeweils miteinander verbunden.</text>
+</svg>
