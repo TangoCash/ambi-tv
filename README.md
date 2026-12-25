@@ -1,6 +1,6 @@
 # ambi-tv
 
-Eine Weiterentwicklung von gkaindl's Framework für ein Ambilight mit einem Embedded-Linux-System (z.B. Raspberry), einem USB-Framegrabber und adressierbaren RGB-LED-Stripes
+Eine Weiterentwicklung von [gkaindl's Framework](https://github.com/gkaindl/ambi-tv) für ein Ambilight mit einem Embedded-Linux-System (z.B. Raspberry), einem USB-Framegrabber und adressierbaren RGB-LED-Stripes
 
 Hier ist eine [Video-Demonstration](https://www.youtube.com/watch?v=gjBJl8lVzbc) des Standard-Modus. Ein Beispiel für die zusätzliche Audio-Funktion findet Ihr [hier](https://youtu.be/Ifz-ns2uNhg).
 
@@ -15,9 +15,13 @@ Mit einem lauffähig zu kaufenden Raspberry Pi ist es sehr leicht, ein eigenstä
 
 - der nun ebenfalls optional verfügbare Audiograbber-Treiber ermöglicht die tonabhängige Steuerung der LED (Spektrum-Analyzer), erfordert aber eine Soundkarte/Ton-Eingang am RasPi
 - Programme und Parameter können über Netzwerk kontrolliert werden, der Taster ist im Prinzip überflüssig
+- eine eigene Bedienoberfläche im Browser (auch für Handys) und eine JSON-API, siehe [Web-Interface](#web-interface)
+- verliert der Video-Grabber die USB-Verbindung, wird er automatisch wiedergefunden
+- schwarze Balken werden oben und unten sowie links und rechts erkannt
+- LED-Farben können per UDP an andere Geräte gesendet oder von dort empfangen werden
 - die 3D-Modi Side-by-Side (SBS) und Top-over-Bottom (TOB) können für eine richtig skalierte LED-Ansteuerung aktiviert werden
 - neben dem Chiptyp LPD8806 auf dem LED-Stripe werden nun auch die Chiptypen WS280x, WS281x, SK6812 und APA10x unterstützt
-- neue DMA lib, damit alle Generationen des Raspi unterstützt werden.
+- neue DMA lib, damit alle Generationen des Raspi bis einschließlich Raspberry Pi 4 unterstützt werden (der Raspberry Pi 5 wird für WS281x und SK6812 nicht unterstützt)
 - die Randerkennung wurde überarbeitet um nicht durch Senderlogos oder Artefakte an den Seitenrändern gestört zu werden
 - es kann eine Minimalhelligkeit der LED festgelegt werden, um das Ambilight auch als einzige Raumbeleuchtung verwenden zu können
 
@@ -29,25 +33,25 @@ Neben dem Grundgerüst von Georg Kaindl wurde auch auf die Vorabeiten von [Karl 
 
 Für den Aufbau des eigenständigen Ambilights werden folgende Komponenten benötigt:
 
-- Raspberry Pi 1-4 (beliebige Version mit aktuellem [Raspbian-Image](http://downloads.raspberrypi.org/raspbian_latest)) mit [Kühlkörpern](http://www.amazon.de/gp/product/B00BB8ZB4U)
+- Raspberry Pi 1-4 oder Zero (beliebige Version mit aktuellem [Raspberry Pi OS](https://www.raspberrypi.com/software/)) mit [Kühlkörpern](https://www.amazon.de/gp/product/B00BB8ZB4U)
 - [HDMI-Splitter](https://www.amazon.de/gp/product/B08KFD4XGK): Dieser Splitter unterstützt 4K DV, HDR, ARC und CEC, incl. Downscaler zu 1080p
 - [HDMI-Grabber](https://www.amazon.de/gp/product/B08SHMXYPD): 1080p HDMI Grabber zu USB 3.0
 - [WS2812B RGB LED Strip](https://www.amazon.de/gp/product/B01CDTEG1O): Die benötigte Länge hängt von der Bildschirmdiagonale ab. (man benötigt einen simplen Pegelwandler von den 3,3V des Raspi auf die 5V der LED - z.B.: 74AHCT125)
 - [5V-Netzteil](https://www.amazon.de/gp/product/B081CPF7YC): Die Leistung hängt ab von Länge des LED-Streifens (0.3W/LED + kleine Reserve), unbedingt an beiden Enden einspeisen.
-- optional [Dreikantleisten](http://www.cmc-versand.de/Aeronaut/Balsa-Dreikant-15x15-mm-arnr-48-754315.html): mit ihrer Hilfe strahlen die LED an einer senkrechten Fernseher-Rückwand nich direkt nach hinten an die Wand sondern in einem Winkel von 45° nach außen. Dadurch geht nicht so viel Licht verloren. Die Befestigung kann mit solchem dünnen [Klebeband](http://www.dx.com/p/m001-8mm-x-50m-double-sided-tape-black-258686) erfolgen.
+- optional Dreikantleisten (z.B. Balsa, 15x15 mm): mit ihrer Hilfe strahlen die LED an einer senkrechten Fernseher-Rückwand nicht direkt nach hinten an die Wand sondern in einem Winkel von 45° nach außen. Dadurch geht nicht so viel Licht verloren. Die Befestigung kann mit dünnem doppelseitigem Klebeband (ca. 8 mm breit) erfolgen.
 - diverse Kabel, Lötwerkzeug
 
 Hardwareaufbau:
 
-- Der Aufbau eines solchen Systems ist z.B. [hier](http://www.forum-raspberrypi.de/Thread-tutorial-ambi-tv-ambilight-fuer-hdmi-quellen) gut beschrieben. Die Punkte 3 und 4 müssen übersprungen werden und es sollte das aktuellste Raspbian-Image verwendet werden.
+- Der Aufbau eines solchen Systems ist z.B. in diesem [Tutorial von 2013 (Archiv)](https://web.archive.org/web/20170724075107/http://www.forum-raspberrypi.de/Thread-tutorial-ambi-tv-ambilight-fuer-hdmi-quellen) gut beschrieben. Es bezieht sich auf das Original-ambi-tv: Die Punkte 3 und 4 (Download und Treiber) sowie die Installation werden durch die Beschreibung hier ersetzt, außerdem sollte das aktuelle Raspberry Pi OS verwendet werden.
 
 - Zur Übersicht noch einmal die Auflistung der vorhandenen Signale:
 
 	Raspberry Pi		Signal
 	---------------------------------
-	P1/19 (MOSI)		LPD880x DATA
-	P1/23 (SCLK)		LPD880x CLOCK
-	P1/12 (PWM)			WS28xx DATA
+	P1/19 (MOSI)		LPD880x/WS280x/APA10x DATA
+	P1/23 (SCLK)		LPD880x/WS280x/APA10x CLOCK
+	P1/12 (PWM)			WS281x/SK6812 DATA
 	P1/5				Taster Pin A
 	P1/6				Taster Pin B
     
@@ -55,7 +59,7 @@ Hier die Pinbelegung des Raspberry:
 
 ![Raspberry Pi Wiring](doc/rpi-wiring.jpg)
 
-Wie oben schon angemerkt, muß bei Verwendung von WS281x-LED das 3,3V-Ausgangssignal des Raspberry mit einem Transistor oder einem Pegelwandlerschaltkreis auf 5V angehoben werden. Ob man den Wandler invertierend oder nichtinvertierend aufbaut ist unerheblich. Man muß die mögliche Invertierung aber später in der Konfigurationsdatei berücksichtigen.
+Wie oben schon angemerkt, muß bei Verwendung von WS281x-LED das 3,3V-Ausgangssignal des Raspberry mit einem Transistor oder einem Pegelwandlerschaltkreis auf 5V angehoben werden. Ob man den Wandler invertierend oder nichtinvertierend aufbaut ist unerheblich. Man muß die mögliche Invertierung aber später in der Konfigurationsdatei berücksichtigen (`dev-inverse`).
 
 Das HDMI-Signal wird von der zentralen Quelle an den HDMI-Splitter geführt und von dort auf den Fernseher und unseren HDMI-Grabber aufgeteilt.  
 
@@ -65,18 +69,18 @@ Um zu prüfen, ob nach dem Anstecken des USB-Grabbers alle Treiber geladen worde
 
 Wird ein SPI-LED-Streifen verwendet, muß sichergestellt werden, daß der SPI-Treiber geladen wird. Das läßt sich am einfachsten über "raspi-config" einstellen.
 
-Nun clonen wir das ambi-tv-Repository mit `'git clone http://github.com/TangoCash/ambi-tv.git ambi-tv'` in das Nutzerverzeichnis (in der Regel "pi"). Mit `'cd ambi-tv'` wechseln wir in das ambi-tv-Verzeichnis und bauen das Projekt mit `'make RPI_ENABLE=1'`, oder mit Audio-Spektrum-Analyzer* `'make RPI_ENABLE=1 AUDIO_ENABLE=1'` Die ausführbare Datei finden wir nun im Verzeichnis "bin".
-Zum Installieren mit Autostart führt man `'sudo make install'` aus. Nun wird ambi-tv bei jedem Start des Raspberry automatisch mit gestartet.
+Nun clonen wir das ambi-tv-Repository mit `'git clone https://github.com/TangoCash/ambi-tv.git ambi-tv'` in das Nutzerverzeichnis (in der Regel "pi"). Mit `'cd ambi-tv'` wechseln wir in das ambi-tv-Verzeichnis und bauen das Projekt mit `'make RPI_ENABLE=1'`, oder mit Audio-Spektrum-Analyzer* `'make RPI_ENABLE=1 AUDIO_ENABLE=1'` Die ausführbare Datei finden wir nun im Verzeichnis "bin".
+Zum Installieren mit Autostart führt man `'make install RPI_ENABLE=1'` aus, bzw. `'make install RPI_ENABLE=1 AUDIO_ENABLE=1'`. Hier müssen die gleichen Optionen wie beim Bauen angegeben werden, sonst fehlt die LED-Ansteuerung. **Achtung:** Eine vorhandene `/etc/ambi-tv.conf` wird dabei durch die Beispieldatei überschrieben, eine angepaßte Datei also vorher sichern. Nun wird ambi-tv bei jedem Start des Raspberry automatisch mit gestartet.
 
 *für den Audio-Spektrum-Analyzer werden noch einige Bibliotheken und Tools benötigt. Diese kann man sich durch Eingabe von `'sudo apt-get install git libfftw3-dev libasound2-dev alsa-utils'` installieren.
- Ob der Soundkarten-Treiber geladen wurde, sieht man mit `'arecord -l'`. Hier sollte z.B. der usbtv-Treiber angezeigt werden (weicht je nach Soundkarte ab):
+ Ob der Soundkarten-Treiber geladen wurde, sieht man mit `'arecord -l'`. Die Ausgabe weicht je nach Soundkarte ab, hier z.B. mit dem usbtv-Treiber:
 
     Liste der Hardware-Geräte (CAPTURE)
     Karte 0: usbtv [usbtv], Gerät 0: USBTV Audio [USBTV Audio Input]
     	Sub-Geräte: 1/1
     	Sub-Gerät #0: subdevice #0
    
-Die Kartenummer "0" und Subgerätenummer "0" merken wir uns, damit wir später die richtige Soundkarte benutzen können.
+Die Kartennummer "0" und Gerätenummer "0" merken wir uns, damit wir später die richtige Soundkarte benutzen können.
 
 Für den LED Simulator wird noch `'sudo apt-get install v4l2loopback-utils'` benötigt und die entsprechenden Abhängigkeiten für python, siehe requirements.txt
 
@@ -132,7 +136,8 @@ Im Moment unterstützt ambi-tv folgende Komponententypen mit ihren Einstellungen
 
 - `name`: Der Instanzenname der Quelle, unter welchem sie mit den eingestellten Parametern in den Programmen verwendet werden kann.  
 - `video-device`: Der Name des geladenen Video-Devices. In der Regel ist das `/dev/video0`. Verliert der Grabber die USB-Verbindung, sucht ambi-tv ihn von selbst wieder, auch wenn er danach eine andere Nummer hat (z.B. `/dev/video1`). Bleibt er länger als etwa 10 Sekunden weg, wird auch ein anderer USB-Grabber verwendet.  
-- `video-norm`: Die genutzte Video-Norm. Es kann zwischen `PAL` (720x576 Pixel) und `NTSC` (720x480 Pixel) gewählt werden.  
+- `video-width`, `video-height`: Die Bildgröße in Pixeln, die der Grabber liefern soll, z.B. `720` und `480`. Welche Größen möglich sind, zeigt `'v4l2-ctl --list-formats-ext'` (Paket v4l-utils). Kleine Bilder reichen für das Ambilight aus und entlasten den Raspberry.  
+- `video-format`: Das Bildformat. Hier muß `YUYV` eingetragen werden. Ohne Angabe wird vom Grabber `MJPEG` angefordert, das ambi-tv nicht auswerten kann.  
 - `buffers`: Die vom Kernel für die Bilddaten angeforderten Puffer. Ein Wert zwischen 4 und 8 ist sinnvoll.  
 - `crop-top`, `crop-bottom`, `crop-left`, `crop-right`: Die Anzahl der Pixel, welche an den jeweiligen Rändern übersprungen und nicht ausgewertet werden sollen. Das ist zur Unterdrückung von Bildstörungen und Wandlungsartefakten sinnvoll.  
 - `autocrop-luminance-threshold`: Ein Wert zwischen 0 und 255, welcher als Schwellwert beim Überspringen von schwarzen Balken an den Bildrändern verwendet wird. Wird dieser Helligkeitswert innerhalb einer Zeile oder Spalte 5 Mal überschritten, wird das als Ende des schwarzen Balkens interpretiert und die folgenden Zeilen bzw. Spalten an die Auswertung weitergegeben. Zu beachten ist, daß das Finden der schwarzen Balken und die oben eingestellten Bildschirmränder zusammenwirken. Balken links und rechts (4:3-Inhalte auf einem 16:9-Bildschirm) werden ebenfalls erkannt, wenn sie auf beiden Seiten gleich breit und etwa eine Sekunde lang stabil sind. Es wirken immer nur entweder die Balken oben und unten oder die Balken links und rechts. Eine negative Zahl schaltet das Suchen der schwarzen Balken aus (default).
@@ -140,14 +145,14 @@ Im Moment unterstützt ambi-tv folgende Komponententypen mit ihren Einstellungen
 **audio-grab-source**: Der Audio-Grabber über das ALSA-Device der Soundkarte.  
 
 - `name`: Der Instanzenname der Quelle, unter welchem sie mit den eingestellten Parametern in den Programmen verwendet werden kann.  
-- `audio-device`: Der Name des geladenen Audio-Grabber-ALSA-Devices. Die Geräte- und Subgeräte-Nummer hatten wir uns ja oben gemerkt. Der Devicename lautet im Beispiel also `hw:0,0`.  
+- `audio-device`: Der Name des geladenen Audio-Grabber-ALSA-Devices. Die Karten- und Gerätenummer hatten wir uns ja oben gemerkt. Der Devicename lautet im Beispiel also `hw:0,0`.  
 
 **timer-source**: Diese Quelle schiebt nur zyklisch eine Prozessorkomponente an ohne selbst Daten zu liefern. Diese müssen in der Prozessorkomponente generiert werden (Beispiel Mood-Light)
 
 - `name`: Der Instanzenname der Quelle, unter welchem sie mit den eingestellten Parametern in den Programmen verwendet werden kann.  
-- `millis`: Die Zeit in Millisekunden zwischen dem zyklischen Starts der Prozessorkomponente.
+- `millis`: Die Zeit in Millisekunden zwischen den zyklischen Starts der Prozessorkomponente.
 
-**avg-color-processor**: Berechnet den Farbmittelwert des gesamten Bildes und stellt alle LED auf diese Farbe ein. Das kann verwendet werden wenn die unmittelbare Übertragung der Randfarben auf die LED beim edge-color-processor zu unruhig sein sollt. Außer dem Namen hat diese Komponente keine weiteren Parameter.
+**avg-color-processor**: Berechnet den Farbmittelwert des gesamten Bildes und stellt alle LED auf diese Farbe ein. Das kann verwendet werden wenn die unmittelbare Übertragung der Randfarben auf die LED beim edge-color-processor zu unruhig sein sollte. Außer dem Namen hat diese Komponente keine weiteren Parameter.
 
 - `name`: Der Instanzenname des Prozessors, unter welchem er mit den eingestellten Parametern in den Programmen verwendet werden kann.  
 
@@ -169,18 +174,19 @@ Im Moment unterstützt ambi-tv folgende Komponententypen mit ihren Einstellungen
   * `1` bedeutet es wird ein den ganzen Bildschirm umlaufendes Farbband angezeigt
   * `2` bedeutet der ganze LED-Streifen wird in einer Farbe dargestellt, welche langsam das gesamte Spektrum durchläuft
 
-**uart-sink**: An output sink that uses uart, like `/dev/ttyUSB0`. Parse the serial data on a microcontroller and drive e.g. WS2811 led strips.
+`speed` und `mode` lassen sich im laufenden Betrieb über das [Web-Interface](#web-interface) ändern.
 
-- `uart-device`: The path to the uart device to use, like `/dev/ttyUSB0`.
-- `uart-baudrate`: The baudrate to use, default is 460800, valid values are: 115200, 230400, 460800, 500000, 576000, 921600, 1000000 and 1152000.
-- `leds-top`, `leds-left`, `leds-bottom`, `leds-right`: Defines the LEDs on each side of the screen. The uart sink addresses LEDs as 0..x, where x is the amount of LEDs on the strip minus 1. You can either separate individual indexes with commas or use ranges with a -. You can also use an X to designate missing LEDs. As an example, "33-56" means "LEDs 33 to 56", "22-5" means "LEDs 22 to 5", and "13-0,4X,97-84" means "LEDs 13 to 0, then an empty space where there should be 4 LEDs, but there aren't any, and LEDs 97-56". I use the "empty LEDs" thing to designate a hole in the strip, e.g. where the foot of my TV is. This is necessary for coordinate calculations. The order of the LED addresses should be "left-to-right" for top and bottom, and "top-to-bottom" for left and right. Re-read this paragraph now, since this is a bit complicated. Also, be sure to test your settings with a test image in order to be sure you got everything right.
-- `led-inset-top`, `led-inset-bottom`, `led-inset-left`, `led-inset-right`: Counteract the fact the LED strip on an edge is shorter or longer than the screen edge, given in percent. As value of '3.5' would mean that your LED strip on that edge is 3.5 percent shorter than the screen edge, a value of "-1.2" would mean that the LED strip is 1.2 percent wider than the screen edge. Use this if the LED output isn't properly aligned with what you see on the screen.
-- `gamma-red`, `gamma-green`, `gamma-blue`: Specify the gamma table for individual color components: Since the uart sink uses a linear RGB colorspace, gamma correction is necessary for good results. Typically, you'll want the same gamma on every component, but you can experiment with different settings if you find you're seeing a bit of color imbalance. For me, values between 1.6 and 1.8 work well, but you can also try 2.2 or 2.8, which refer to the PAL and NTSC gamma values respectively.
-- `blended-frames`: The amount of processor output frames to blend to actually determine the color of each LED. Use 0 or 1 to disable. The more frames you blend, the smoother the effect will appear, but it can also become "laggy" at a certain point. Values between 2 and 6 typically produce great results. Experiment with this, too, as larger values tend to look great with movies, whereas smaller values work great with video games.
+**uart-sink**: Gibt die LED-Farben über eine serielle Schnittstelle wie `/dev/ttyUSB0` aus. Ein Mikrocontroller wertet die Daten aus und steuert damit z.B. WS2811-Stripes an.
 
-**web-light-processor**: Erzeugt auch ohne Eingangsdaten ein einfarbiges Licht, indem er alle LEDs in der angegeben Farbe leuchten lässt.
+- `name`: Der Instanzenname der Senke, unter welchem sie mit den eingestellten Parametern in den Programmen verwendet werden kann.  
+- `uart-device`: Die serielle Schnittstelle. Standard ist `/dev/ttyUSB0`.
+- `uart-baudrate`: Die Baudrate. Standard ist `460800`, möglich sind 115200, 230400, 460800, 500000, 576000, 921600, 1000000 und 1152000.
+- Die Parameter `leds-*`, `led-inset-*`, `gamma-*`, `blended-frames`, `overall-brightness`, `intensity-*` und `intensity-min-*` entsprechen denen der `ledstripe-sink`.
 
-- `color`: Bestimmt die Start-Farbe des Leuchtbalkens im hexadezimalen Format RRGGBB (FF0000 ist rot, 00FF00 grün, FFFF00 gelb usw.).
+**web-processor**: Erzeugt auch ohne Eingangsdaten ein einfarbiges Licht, indem er alle LEDs in der angegeben Farbe leuchten lässt.
+
+- `name`: Der Instanzenname des Prozessors, unter welchem er mit den eingestellten Parametern in den Programmen verwendet werden kann. Er muß `web` enthalten, z.B. `web-light`, damit das Web-Interface ihn findet.  
+- `color`: Bestimmt die Start-Farbe der LEDs im hexadezimalen Format RRGGBB (FF0000 ist rot, 00FF00 grün, FFFF00 gelb usw.).
 
 **udp_dnrgb-processor**: Empfängt LED-Farben über das Netzwerk im DNRGB-Format (UDP), z.B. von einem zweiten ambi-tv mit `udp_dnrgb-sink`, und gibt sie an die Senke weiter. Als Quelle dient eine `timer-source`. Pro Timer-Durchlauf wird höchstens ein Paket verarbeitet, `millis` sollte deshalb klein gewählt werden (z.B. `1`). Andere oder unvollständige Pakete werden ignoriert. Die Farben werden nach der LED-Position auf dem Stripe zugeordnet, Sender und Empfänger müssen also die gleiche LED-Nummerierung verwenden.
 
@@ -210,15 +216,15 @@ Es können mehrere Filter gleichzeitig aktiviert werden indem deren Zahlen addie
 
 - `name`: Der Instanzenname der Senke, unter welchem sie mit den eingestellten Parametern in den Programmen verwendet werden kann.  
 - `led-device`: Das verwendete Device. Für LPD880x, APA10x bzw. WS280x z.B. `/dev/spidev0.0`. Für einen SK6812- oder WS281x-Stripe z.B. `DMA5` für den DMA-Kanal 5
-- `dev-speed-hz`: Die Taktfrequenz für die Datenausgabe. Für LDP880x, APA10x  bzw. Ws280x z.B. `2500000` (2.5MHz). Für einen SK6812- bzw. WS281x-Stripe sind entweder `400000` oder `800000` möglich, abhängig von der Beschaltung der Chips durch den Stripe-Hersteller. Auf dem Raspberry Pi 4 mußte hier früher ein zu kleiner Wert eingetragen werden, um den falschen Takt auszugleichen. Das ist nicht mehr nötig, es gilt der echte Wert. Der Raspberry Pi 5 wird für WS281x und SK6812 nicht unterstützt.
+- `dev-speed-hz`: Die Taktfrequenz für die Datenausgabe. Für LPD880x, APA10x bzw. WS280x z.B. `2500000` (2.5MHz). Für einen SK6812- bzw. WS281x-Stripe sind entweder `400000` oder `800000` möglich, abhängig von der Beschaltung der Chips durch den Stripe-Hersteller. Auf dem Raspberry Pi 4 mußte hier früher ein zu kleiner Wert eingetragen werden, um den falschen Takt auszugleichen. Das ist nicht mehr nötig, es gilt der echte Wert. Der Raspberry Pi 5 wird für WS281x und SK6812 nicht unterstützt.
 - `dev-type`: Der angeschlossene LED-Stripe. Gültige Werte sind `LPD880x`, `WS280x`, `APA10x`, `WS281x` und `SK6812`
 - `dev-pin`: Nur für WS281x und SK6812. Der GPIO-Pin, an welchem die Daten ausgegeben werden sollen. Standard ist `18`.
-- `dev-inverse`: Nur für WS281x und SK6812. Gibt an, ob der Pegelwandler das Ausgangssignal invertiert (`1`) oder nicht (`0`).
-- `dev-color-order`: Gibt an, in welcher Reihenfolge  die Bytes der einzelnen Farben an die LED gesendet werden müssen. "RGB" bedeutet, daß zunächst das Byte für Rot, dann für Grün und zuletzt für Blau gesendet wird. Dieser Parameter ist optional und wird normalerweise automatisch passend zum ausgewählten LED-Typ gesetzt.
+- `dev-inverse`: Nur für WS281x und SK6812. Gibt an, ob der Pegelwandler das Ausgangssignal invertiert (`1`, Standard) oder nicht (`0`).
+- `dev-color-order`: Gibt an, in welcher Reihenfolge  die Bytes der einzelnen Farben an die LED gesendet werden müssen. "RGB" bedeutet, daß zunächst das Byte für Rot, dann für Grün und zuletzt für Blau gesendet wird. Dieser Parameter ist optional und wird normalerweise automatisch passend zum ausgewählten LED-Typ gesetzt (`GRB` bei LPD880x und SK6812, sonst `RGB`). Viele WS2812B-Stripes benötigen `GRB`. Sind Rot und Grün vertauscht, muß der Wert hier eingetragen werden.
 - `leds-top`, `leds-left`, `leds-bottom`, `leds-right`: Beschreibt die LED-Positionen auf den Bildschirmseiten. Die Adressierung der LED beginnt bei 0. Die Adresse einer LED ist also deren Position auf dem Stripe minus 1. Es können sowohl einzelne Indices getrennt mit "," oder auch Bereiche verbunden mit "-" eingetragen werden. Fehlende LED werden mit einem "X" gekennzeichnet. Beispielsweise bedeutet "33-56" "LEDs 34 bis 57", "22-5" bedeutet "LEDs 23 bis 6 absteigend", und "13-0,4X,97-84" bedeutet "LEDs 14 bis 1, dann ein unbelegter Bereich in der Breite von 4 LED und anschließend noch die LEDs 98 bis 85". Die "X" sind vor allem im Bereich des Fernseherfußes oder der Einspeisung sinnvoll um die Positionsberechnung nicht durcheinanderzubringen. Die Aufzählung der LEDs geschieht generell von links nach rechts für die obere und untere Kante und von oben nach unten für die Seitenkanten.
 - `led-inset-top`, `led-inset-bottom`, `led-inset-left`, `led-inset-right`: Da die Stripes aufgrund ihrer Struktur nicht an beliebigen Stellen getrennt werden können, kann es an den Ecken vorkommen, daß die Streifen entweder länger oder kürzer als die eigentlichen Bildschirmabmessungen sind. Das kann mit diesen Prozentwerten einkalkuliert werden. So bedeutet z.B. ein Wert von '3.5' daß der Stripe an dieser Kante um 3,5% des Bildbereiches kürzer ist als der Bildbereich, ein Wert von "-1.2" bedeutet einen 1,2% längeren Streifen an dieser Kante.
-- `gamma-red`, `gamma-green`, `gamma-blue`: Legt die Gamma-Tabelle für die einzelnen Farben fest. Da die LED-Stripes einen linearen Farbraum umsetzen, ist eine vorherige Gamma-Korrektur für eine farbechte Wiederabe nötig. Zwar könnten alle Einzelfarben mit dem gleichen Gamma-Wert arbeiten, für eine Anpassung an LED-Toleranzen oder farbige Hintergründe können die Gamma-Werte für jede Farbe separat festgelegt werden um solche Verschiebungen ausgleichen zu können. Werte zwischen 1.6 und 1.8 sind brauchbar, testhalber kann man aber auch Werte zwischen 2.2 und 2.8, welche dem PAL- und NTSC-Farbraum entsprechen würden, ausprobieren.
-- `blended-frames`: Zur Beruhigung des Farbeffektes kann man den Prozessor einen gleitenden Mittelwert über mehrere Abtastungen bilden lassen. Damit wird ein Flackern der LED bei schnellen Bildwechseln verhindert. Je mehr Abtastungen einbezogen werden um so sanfter erfolgen die Farbwechsel. Das muß man nach eigenem Geschmack austesten. Ein Wert von `0`oder `1` deaktiviert die Glättung.
+- `gamma-red`, `gamma-green`, `gamma-blue`: Legt die Gamma-Tabelle für die einzelnen Farben fest. Da die LED-Stripes einen linearen Farbraum umsetzen, ist eine vorherige Gamma-Korrektur für eine farbechte Wiedergabe nötig. Zwar könnten alle Einzelfarben mit dem gleichen Gamma-Wert arbeiten, für eine Anpassung an LED-Toleranzen oder farbige Hintergründe können die Gamma-Werte für jede Farbe separat festgelegt werden um solche Verschiebungen ausgleichen zu können. Werte zwischen 1.6 und 1.8 sind brauchbar, testhalber kann man aber auch Werte zwischen 2.2 und 2.8, welche dem PAL- und NTSC-Farbraum entsprechen würden, ausprobieren.
+- `blended-frames`: Zur Beruhigung des Farbeffektes kann man den Prozessor einen gleitenden Mittelwert über mehrere Abtastungen bilden lassen. Damit wird ein Flackern der LED bei schnellen Bildwechseln verhindert. Je mehr Abtastungen einbezogen werden um so sanfter erfolgen die Farbwechsel. Das muß man nach eigenem Geschmack austesten. Ein Wert von `0` oder `1` deaktiviert die Glättung.
 - `overall-brightness`: Legt die Gesamthelligkeit der LEDs in Prozent fest. Gültig sind Werte von 0..100.  
 - `intensity-red`: Legt die Einzelhelligkeit der roten LEDs in Prozent der Gesamthelligkeit fest. Gültig sind Werte von 0..100.  
 - `intensity-green`: Legt die Einzelhelligkeit der grünen LEDs in Prozent der Gesamthelligkeit fest. Gültig sind Werte von 0..100.  
@@ -250,13 +256,17 @@ Danach wird ambi-tv in einer zweiten Konsole aus dem Projektverzeichnis gestarte
 
 Aufgrund der komponentenbasierten Struktur von ambi-tv gestaltet sich die Erstellung eigener Komponenten (Quellen, Prozessoren und Sinks) relativ einfach. Aus der Datei `component.h`, wird ersichtlich, wie man diese in die Verwaltung einfügen kann. Die Komponenten selbst kommen nach `src/components`.
 
-Die Grundidee dabei ist, daß jede Komponente nur eine bestimmte Anzahl Funktionen bedienen muß, welche in einer immer gleichen Struktur mi Funktionspointern zusammengefaßt werden. Ihre Konfiguration erfolgt über den Kommandozeilenmechanismus `int argc, char** argv` welcher es ermöglich, die komfortable Funktion `getopt_long` für die Parameterauswertung zu verwenden.
+Die Grundidee dabei ist, daß jede Komponente nur eine bestimmte Anzahl Funktionen bedienen muß, welche in einer immer gleichen Struktur mit Funktionspointern zusammengefaßt werden. Ihre Konfiguration erfolgt über den Kommandozeilenmechanismus `int argc, char** argv` welcher es ermöglicht, die komfortable Funktion `getopt_long` für die Parameterauswertung zu verwenden.
 
-Neu geschriebene Komponenten müssen in `registrations.c` durch Hinzufügen zu Liste bekanntgemacht werden.
+Neu geschriebene Komponenten müssen in `registrations.c` durch Hinzufügen zur Liste bekanntgemacht werden.
 
 ## Web-Interface
 
-ambi-tv bringt eine eigene Bedienoberfläche mit, die im Browser am PC, Tablet oder Handy unter `http://raspi:8080/` läuft. Dort kann man das Ambilight ein- und ausschalten, den Modus wählen, eine feste Farbe setzen und Helligkeit, Farbabgleich und (falls vorhanden) die Audiowerte verändern. Die Änderungen wirken sofort, werden aber nicht in die Konfigurationsdatei geschrieben. Nach einem Neustart gelten also wieder die Werte von dort.
+ambi-tv bringt eine eigene Bedienoberfläche mit, die im Browser am PC, Tablet oder Handy unter `http://raspi:8080/` läuft. Dort kann man das Ambilight ein- und ausschalten, den Modus wählen, eine feste Farbe setzen, Farbverlauf und Tempo des Mood-Lights einstellen und Helligkeit, Farbabgleich und (falls vorhanden) die Audiowerte verändern. Die Änderungen wirken sofort, werden aber nicht in die Konfigurationsdatei geschrieben. Nach einem Neustart gelten also wieder die Werte von dort.
+
+![Web-Interface mit Mood-Light und Web-Light](doc/webif.png)
+
+Damit Mood-Light, feste Farbe und Audiowerte erscheinen, müssen die Instanzennamen der Prozessoren `mood`, `web` bzw. `audio-proc` enthalten, die der Senken `led-`, wie in der Beispiel-Konfigurationsdatei.
 
 Der Port wird in der Konfigurationsdatei eingestellt. Ohne Angabe ist es 8080, mit `0` wird das Web-Interface abgeschaltet:
 
@@ -278,7 +288,7 @@ Die Antwort ist JSON (hier gekürzt):
      "values":{"brightness":100,"gamma-red":1.55,"intensity-red":100,"intensity-min-red":4,"rgb":"FF8000", ...}}
 
 - `on`, `mode`: ob das Ambilight läuft und welcher Modus gewählt ist (auch wenn es gerade aus ist).
-- `modes`: alle Programme der Konfigurationsdatei. `title` ist der Kommentar hinter dem Programmnamen, `kind` ist `color` bei Programmen mit fester Farbe, `audio` bei Audioprogrammen und sonst leer.
+- `modes`: alle Programme der Konfigurationsdatei. `title` ist der Kommentar hinter dem Programmnamen, `kind` ist `color` bei Programmen mit fester Farbe, `audio` bei Audioprogrammen, `mood` beim Mood-Light und sonst leer.
 - `waiting_for`: Name der Quelle, deren Gerät gerade fehlt (z.B. ein abgezogener Video-Grabber), sonst `null`.
 - `values`: nur die Werte, die es mit dieser Konfiguration gibt.
 
@@ -290,6 +300,7 @@ Die Antwort ist JSON (hier gekürzt):
 - `gamma-red|green|blue`: 0.00 ... 9.99
 - `rgb`: RRGGBB (hexadezimal)
 - `sensitivity`: 0 ... 1000, `smoothing`: 0 ... 7 (Summe aus 1 = Falloff, 2 = Average, 4 = Integral), `linear`: 0 oder 1
+- `mood-type`: Farbdarstellung des Mood-Lights, 0 = diagonal, 1 = umlaufend, 2 = einfarbig (wie `mode` beim **mood-light-processor**), `mood-speed`: 0.00 ... 100 (0 = Farben stehen still). Beides gilt für das laufende Mood-Light, sonst für das erste in der Konfigurationsdatei, und nur bis zum nächsten Start von ambi-tv
 
 Die Antwort sieht aus wie bei `/api/status`. Ist ein Wert ungültig, wird nichts verändert und es kommt ein HTTP-Fehler mit einer Begründung, z.B. `{"error":"invalid value","key":"brightness"}`.
 
@@ -329,10 +340,19 @@ Nicht vergessen: statt "color" die Farben "red", "green" oder "blue" einsetzen.
 *Linear-Modus setzen (0, 1):*  
 `http://raspi:port?linear=n`
 
+*Mood-Light: Farbdarstellung setzen (0 - 2):*  
+`http://raspi:port?mood-type=n`
+
+*Mood-Light: Geschwindigkeit setzen (0.00 - 100):*  
+`http://raspi:port?mood-speed=n.nn`
+
 *Webcolor setzen (hexadezimal):*  
 `http://raspi:port?rgb=RRGGBB`
 
 ## Tools
 
-Für Linux-Receiver mit Neutrino und installierten Plugins FlexMenü, Input und MessageBox liegt in "tools/" das Script "ambi-tv-config", mit welchem man ambi-tv vom Receiver aus menügesteuert kontrollieren und parametrieren kann. Einige Screenshots der Menüs, welche einige Möglichkeiten der Steuerung demonstrieren sind [hier](doc/ambi-config.jpg) zusammengestellt. 
-Receiver mit Neutrino und LUA-Unterstützung können das ebenfalls in "tools/" liegende LUA-Script verwenden. Dazu "ambi-tv-config_lua.lua" und "ambi-tv-config_lua.cfg" in das Plugin-Verzeichnis kopieren (z.B. "/var/tuxbox/plugins") und die Plugins neu laden. IP-Adresse und Port des Raspi werden im Plugin unter "Netzwerkeinstellungen" eingetragen. Das LUA-Script benötigt ein ambi-tv mit der oben beschriebenen API.
+Für Linux-Receiver mit Neutrino und installierten Plugins FlexMenü, Input und MessageBox liegt in "tools/" das Script "ambi-tv-config", mit welchem man ambi-tv vom Receiver aus menügesteuert kontrollieren und parametrieren kann.
+
+Receiver mit Neutrino und LUA-Unterstützung können das ebenfalls in "tools/" liegende LUA-Script verwenden. Dazu "ambi-tv-config_lua.lua" und "ambi-tv-config_lua.cfg" in das Plugin-Verzeichnis kopieren (z.B. "/var/tuxbox/plugins") und die Plugins neu laden. IP-Adresse und Port des Raspi werden im Plugin unter "Netzwerkeinstellungen" eingetragen. Das LUA-Script benötigt ein ambi-tv mit der oben beschriebenen API. So sehen die Menüs aus:
+
+![Menüs des LUA-Plugins](doc/ambi-config.png)
