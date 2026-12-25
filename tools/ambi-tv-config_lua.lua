@@ -158,11 +158,11 @@ function color_menu()
 	local l = menu.new{name="Farbeinstellungen", has_shadow=true}
 	l:addItem{type="back"}
 	l:addItem{type="separatorline", name="Intensität"}
-	add_number(l, "intensity-red", "Rot in %", 3, "rot", "red")
-	add_number(l, "intensity-green", "Grün in %", 3, "gruen", "green")
-	add_number(l, "intensity-blue", "Blau in %", 3, "gelb", "yellow")
+	add_number(l, "intensity-red", "Rot in %", 3, "btn_red", "red")
+	add_number(l, "intensity-green", "Grün in %", 3, "btn_green", "green")
+	add_number(l, "intensity-blue", "Blau in %", 3, "btn_yellow", "yellow")
 	l:addItem{type="separatorline", name="Mindestintensität"}
-	add_number(l, "intensity-min-red", "Rot in %", 3, "blau", "blue")
+	add_number(l, "intensity-min-red", "Rot in %", 3, "btn_blue", "blue")
 	add_number(l, "intensity-min-green", "Grün in %", 3, "1", "1")
 	add_number(l, "intensity-min-blue", "Blau in %", 3, "2", "2")
 	l:addItem{type="separatorline", name="Gamma"}
@@ -179,8 +179,8 @@ function audio_menu()
 	local a = menu.new{name="Audioeinstellungen", has_shadow=true}
 	a:addItem{type="back"}
 	a:addItem{type="separatorline"}
-	add_number(a, "sensitivity", "Empfindlichkeit in %", 4, "rot", "red")
-	a:addItem{type="chooser", action="set_linear", options={ "ein", "aus" }, id="linear", value=on_off(state.values.linear == 1), name="Linear", icon="gruen", directkey=RC["green"]}
+	add_number(a, "sensitivity", "Empfindlichkeit in %", 4, "btn_red", "red")
+	a:addItem{type="chooser", action="set_linear", options={ "ein", "aus" }, id="linear", value=on_off(state.values.linear == 1), name="Linear", icon="btn_green", directkey=RC["green"]}
 	a:addItem{type="separatorline", name="Filter"}
 	a:addItem{type="chooser", action="set_filter", options={ "ein", "aus" }, id=tostring(FALLOFF), value=on_off(filter % 2 >= 1), name="Falloff", icon="1", directkey=RC["1"]}
 	a:addItem{type="chooser", action="set_filter", options={ "ein", "aus" }, id=tostring(AVERAGE), value=on_off(filter % 4 >= 2), name="Average", icon="2", directkey=RC["2"]}
@@ -194,8 +194,8 @@ function network_menu()
 	local ne = menu.new{name="Netzwerkeinstellungen", has_shadow=true}
 	ne:addItem{type="back"}
 	ne:addItem{type="separatorline", name="Adresse von ambi-tv"}
-	ne:addItem{type="stringinput", action="set_network", id="RaspyIP", value=conf.RaspyIP, sms=1, name="IP/Hostname", icon="rot", directkey=RC["red"]}
-	ne:addItem{type="stringinput", action="set_network", id="Port", value=conf.Port, valid_chars="0123456789", size=5, name="Port (Standard 8080)", icon="gruen", directkey=RC["green"]}
+	ne:addItem{type="stringinput", action="set_network", id="RaspyIP", value=conf.RaspyIP, sms=1, name="IP/Hostname", icon="btn_red", directkey=RC["red"]}
+	ne:addItem{type="stringinput", action="set_network", id="Port", value=conf.Port, valid_chars="0123456789", size=5, name="Port (Standard 8080)", icon="btn_green", directkey=RC["green"]}
 	ne:exec()
 	if confChanged then
 		saveConfig()
@@ -239,16 +239,16 @@ local function main_menu()
 		m:addItem{type="forwarder", action="set_mode", name="Ausschalten", id="off", icon="0", directkey=RC["0"]}
 
 		m:addItem{type="separatorline", name="Parameter"}
-		add_number(m, "brightness", "Helligkeit in %", 3, "rot", "red")
+		add_number(m, "brightness", "Helligkeit in %", 3, "btn_red", "red")
 		if state.values["gamma-red"] ~= nil then
-			m:addItem{type="forwarder", action="color_menu", name="Farbeinstellungen", icon="gruen", directkey=RC["green"]}
+			m:addItem{type="forwarder", action="color_menu", name="Farbeinstellungen", icon="btn_green", directkey=RC["green"]}
 		end
 		if state.values.smoothing ~= nil then
-			m:addItem{type="forwarder", action="audio_menu", name="Audioeinstellungen", icon="gelb", directkey=RC["yellow"]}
+			m:addItem{type="forwarder", action="audio_menu", name="Audioeinstellungen", icon="btn_yellow", directkey=RC["yellow"]}
 		end
 	end
 
-	m:addItem{type="forwarder", action="network_menu", name="Netzwerkeinstellungen", icon="blau", directkey=RC["blue"]}
+	m:addItem{type="forwarder", action="network_menu", name="Netzwerkeinstellungen", icon="btn_blue", directkey=RC["blue"]}
 	m:exec()
 	m:hide()
 end
