@@ -12,7 +12,7 @@ local posix = require "posix"
 
 local confFile = "/var/tuxbox/config/ambi-tv.conf"
 local config = configfile.new()
-local conf = { RaspyIP = "192.168.178.230", Port = "8080" }
+local conf = { RaspyIP = "raspi", Port = "8080" }
 local confChanged = false
 local state = nil	-- letzte Antwort von ambi-tv
 local reopen = false	-- Hauptmenü mit neuen Werten noch einmal öffnen
