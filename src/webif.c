@@ -63,6 +63,8 @@ enum setting_target
 	target_sink,
 	target_audio,
 	target_mood,
+	target_white,
+	target_fire,
 	target_color
 };
 
@@ -75,6 +77,7 @@ struct setting
 	int decimals;	// 2: the component works with hundredths of the value
 	int set_scale;
 	int in_api;
+	double min;
 };
 
 // the old commands are searched in this order
@@ -97,6 +100,8 @@ static const struct setting settings[] =
 	// not "mood-mode", the old commands would take that for "mode"
 	{ "mood-type", target_mood, ambitv_special_moodcommand_mode, 2, 0, 1, 1 },
 	{ "mood-speed", target_mood, ambitv_special_moodcommand_speed, 100, 2, 100, 1 },
+	{ "white-temp", target_white, ambitv_special_whitecommand_temperature, WHITE_LIGHT_MAX_TEMPERATURE, 0, 1, 1, WHITE_LIGHT_MIN_TEMPERATURE },
+	{ "fire-intensity", target_fire, ambitv_special_firecommand_intensity, 100, 0, 1, 1 },
 	{ "rgb", target_color, 0, 0, 0, 1, 1 },
 };
 
@@ -284,7 +289,9 @@ static void *setting_component(const struct setting *setting)
 		default:
 		{
 			const char *group = (target_audio == setting->target) ? "audio-proc" :
-				(target_mood == setting->target) ? "mood" : "web";
+				(target_mood == setting->target) ? "mood" :
+				(target_white == setting->target) ? "white" :
+				(target_fire == setting->target) ? "fire" : "web";
 			struct ambitv_processor_component *processor =
 				(struct ambitv_processor_component *) find_active_or_any(group);
 
@@ -312,6 +319,8 @@ static int setting_text(const struct setting *setting, char *text, size_t size)
 
 		case target_audio:
 		case target_mood:
+		case target_white:
+		case target_fire:
 			val = processor->f_consume_frame(processor, NULL, 0, 1, 0, setting->cmd);
 			break;
 
@@ -337,7 +346,7 @@ static int setting_valid(const struct setting *setting, const char *text)
 	if (target_color == setting->target)
 		return 0 == parse_rgb(text, &r, &g, &b);
 
-	return 0 == parse_number(text, &val) && val >= 0 && val <= setting->max;
+	return 0 == parse_number(text, &val) && val >= setting->min && val <= setting->max;
 }
 
 static int setting_apply(const struct setting *setting, const char *text)
@@ -362,7 +371,7 @@ static int setting_apply(const struct setting *setting, const char *text)
 	else
 		val = (int) val * setting->set_scale;
 
-	if (target_audio == setting->target || target_mood == setting->target)
+	if (target_sink != setting->target)
 		return processor->f_consume_frame(processor, NULL, 0, 0, (int) val, setting->cmd);
 
 	return ((struct ambitv_sink_component *) component)->f_set_output_to_rgb(
@@ -424,6 +433,10 @@ static const char *program_kind(const struct ambitv_program *program)
 				return "audio";
 			if (strstr(component->name, "mood"))
 				return "mood";
+			if (strstr(component->name, "white"))
+				return "white";
+			if (strstr(component->name, "fire"))
+				return "fire";
 			if (strstr(component->name, "web"))
 				return "color";
 		}

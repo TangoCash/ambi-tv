@@ -50,6 +50,15 @@ enum ambitv_special_moodcommand
 	ambitv_special_moodcommand_speed
 };
 
+enum ambitv_special_lightcommand
+{
+	ambitv_special_whitecommand_temperature = 1100,
+	ambitv_special_firecommand_intensity
+};
+
+#define WHITE_LIGHT_MIN_TEMPERATURE 2000
+#define WHITE_LIGHT_MAX_TEMPERATURE 6500
+
 enum ambitv_conf_parser_state
 {
 	ambitv_conf_parser_state_toplevel,

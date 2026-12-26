@@ -135,6 +135,8 @@ h3 { margin: 1rem 0 0; font-size: 1rem; font-weight: 600; color: var(--quiet); }
 				<button>Diagonal</button><button>Umlaufend</button><button>Einfarbig</button>
 			</div>
 		</div>
+		<div id="white" hidden></div>
+		<div id="fire" hidden></div>
 
 		<h2>Modus</h2>
 		<div class="modes" id="modes"></div>
@@ -159,13 +161,13 @@ h3 { margin: 1rem 0 0; font-size: 1rem; font-weight: 600; color: var(--quiet); }
 	var $ = function (id) { return document.getElementById(id); };
 	var state = null, pending = {}, busy = false, touched = 0, message = "", ranges = {}, checks = [];
 
-	function range(parent, key, label, max, step, unit) {
+	function range(parent, key, label, max, step, unit, min) {
 		var row = document.createElement("div"), name = document.createElement("label");
 		var input = document.createElement("input"), out = document.createElement("output");
 		row.className = "row";
 		name.textContent = label;
 		name.htmlFor = input.id = "v-" + key;
-		input.type = "range"; input.min = 0; input.max = max; input.step = step;
+		input.type = "range"; input.min = min || 0; input.max = max; input.step = step;
 		input.oninput = function () { touched = Date.now(); show(); set(key, input.value); };
 		function show() { out.textContent = Number(input.value).toLocaleString("de") + unit; }
 		row.append(name, input, out);
@@ -194,6 +196,8 @@ h3 { margin: 1rem 0 0; font-size: 1rem; font-weight: 600; color: var(--quiet); }
 		range("gamma", "gamma-" + c[0], c[1], 4, 0.05, "");
 	});
 	range("mood", "mood-speed", "Tempo", 10, 0.25, "");
+	range("white", "white-temp", "Farbtemperatur", 6500, 100, " K", 2000);
+	range("fire", "fire-intensity", "Intensität", 100, 1, " %");
 	range("audio-values", "sensitivity", "Empfindlichkeit", 1000, 5, " %");
 	check("smoothing", 1, "Falloff: Pegel fallen langsam ab");
 	check("smoothing", 2, "Average: Mittelwert benachbarter Bänder");
@@ -235,9 +239,10 @@ h3 { margin: 1rem 0 0; font-size: 1rem; font-weight: 600; color: var(--quiet); }
 		$("wheel").setAttribute("aria-valuetext", "#" + hex);
 	}
 
+	// one color, or one for each side
 	function light(color) {
-		["--top", "--right", "--bottom", "--left"].forEach(function (p) {
-			if (color) document.documentElement.style.setProperty(p, color);
+		["--top", "--right", "--bottom", "--left"].forEach(function (p, i) {
+			if (color) document.documentElement.style.setProperty(p, Array.isArray(color) ? color[i] : color);
 			else document.documentElement.style.removeProperty(p);
 		});
 	}
@@ -270,6 +275,12 @@ h3 { margin: 1rem 0 0; font-size: 1rem; font-weight: 600; color: var(--quiet); }
 		wheelSend();
 	};
 
+	// the same approximation as in white-light-processor.c
+	function kelvin(t) {
+		t = t / 100;
+		return "rgb(255," + Math.round(99.4708 * Math.log(t) - 161.1196) + "," + Math.round(138.5177 * Math.log(t - 10) - 305.0448) + ")";
+	}
+
 	function title(id) {
 		var m = state.modes[id];
 		return m ? m.title : "";
@@ -285,7 +296,8 @@ h3 { margin: 1rem 0 0; font-size: 1rem; font-weight: 600; color: var(--quiet); }
 		$("now").textContent = state.on ? title(state.mode) : "Aus";
 		$("hint").textContent = state.on ? "Tippen zum Ausschalten" : "Tippen für " + title(state.mode);
 		style.setProperty("--light", (v.brightness === undefined ? 100 : v.brightness) / 100);
-		light(solid);
+		light(mode.kind === "white" ? kelvin(v["white-temp"]) :
+			mode.kind === "fire" ? ["#6b1a02", "#d8500a", "#ff9a2e", "#d8500a"] : solid);
 
 		$("modes").replaceChildren.apply($("modes"), state.modes.map(function (m) {
 			var b = document.createElement("button");
@@ -304,6 +316,8 @@ h3 { margin: 1rem 0 0; font-size: 1rem; font-weight: 600; color: var(--quiet); }
 
 		$("mood").hidden = !(state.on && mode.kind === "mood" && v["mood-type"] !== undefined);
 		moodShow(v["mood-type"]);
+
+		["white", "fire"].forEach(function (kind) { $(kind).hidden = !(state.on && mode.kind === kind); });
 
 		// the wheel while the color is shown, otherwise a short cut to it
 		$("wheel").hidden = !(state.on && solid);
@@ -348,8 +362,10 @@ h3 { margin: 1rem 0 0; font-size: 1rem; font-weight: 600; color: var(--quiet); }
 				var b = document.querySelector("[data-id='" + focus + "']");
 				if (b) b.focus();
 			}
-		} else
+		} else {
 			document.documentElement.style.setProperty("--light", data.values.brightness / 100);
+			if ((data.modes[data.mode] || {}).kind === "white") light(kelvin(data.values["white-temp"]));
+		}
 		note();
 	}
 

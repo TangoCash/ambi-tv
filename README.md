@@ -23,6 +23,7 @@ Mit einem lauffähig zu kaufenden Raspberry Pi ist es sehr leicht, ein eigenstä
 - neben dem Chiptyp LPD8806 auf dem LED-Stripe werden nun auch die Chiptypen WS280x, WS281x, SK6812 und APA10x unterstützt
 - neue DMA lib, damit alle Generationen des Raspi bis einschließlich Raspberry Pi 4 unterstützt werden (der Raspberry Pi 5 wird für WS281x und SK6812 nicht unterstützt)
 - die Randerkennung wurde überarbeitet um nicht durch Senderlogos oder Artefakte an den Seitenrändern gestört zu werden
+- zusätzliche Lichtmodi ohne Bildsignal: Mood-Light, Weißlicht mit einstellbarer Farbtemperatur, Kaminfeuer und feste Farbe
 - es kann eine Minimalhelligkeit der LED festgelegt werden, um das Ambilight auch als einzige Raumbeleuchtung verwenden zu können
 
 ## Verwendete GIT-Projekte
@@ -160,7 +161,7 @@ Im Moment unterstützt ambi-tv folgende Komponententypen mit ihren Einstellungen
 - `name`: Der Instanzenname der Quelle, unter welchem sie mit den eingestellten Parametern in den Programmen verwendet werden kann.  
 - `audio-device`: Der Name des geladenen Audio-Grabber-ALSA-Devices. Die Karten- und Gerätenummer hatten wir uns ja oben gemerkt. Der Devicename lautet im Beispiel also `hw:0,0`.  
 
-**timer-source**: Diese Quelle schiebt nur zyklisch eine Prozessorkomponente an ohne selbst Daten zu liefern. Diese müssen in der Prozessorkomponente generiert werden (Beispiel Mood-Light)
+**timer-source**: Diese Quelle schiebt nur zyklisch eine Prozessorkomponente an ohne selbst Daten zu liefern. Diese müssen in der Prozessorkomponente generiert werden (Beispiele Mood-Light, Weißlicht und Kaminfeuer)
 
 - `name`: Der Instanzenname der Quelle, unter welchem sie mit den eingestellten Parametern in den Programmen verwendet werden kann.  
 - `millis`: Die Zeit in Millisekunden zwischen den zyklischen Starts der Prozessorkomponente.
@@ -188,6 +189,16 @@ Im Moment unterstützt ambi-tv folgende Komponententypen mit ihren Einstellungen
   * `2` bedeutet der ganze LED-Streifen wird in einer Farbe dargestellt, welche langsam das gesamte Spektrum durchläuft
 
 `speed` und `mode` lassen sich im laufenden Betrieb über das [Web-Interface](#web-interface) ändern.
+
+**white-light-processor**: Erzeugt auch ohne Eingangsdaten ein gleichmäßiges weißes Licht, z.B. als Hintergrund- oder Raumbeleuchtung.
+
+- `name`: Der Instanzenname des Prozessors, unter welchem er mit den eingestellten Parametern in den Programmen verwendet werden kann. Er muß `white` enthalten, damit das Web-Interface ihn findet.  
+- `temperature`: Die Farbtemperatur in Kelvin von `2000` (Kerzenlicht) bis `6500` (Tageslicht). Standard ist `2700`.
+
+**fire-light-processor**: Erzeugt auch ohne Eingangsdaten ein flackerndes Kaminfeuer mit Glut am unteren und Flammen zum oberen Bildschirmrand.
+
+- `name`: Der Instanzenname des Prozessors, unter welchem er mit den eingestellten Parametern in den Programmen verwendet werden kann. Er muß `fire` enthalten, damit das Web-Interface ihn findet.  
+- `intensity`: Wie hoch und lebhaft die Flammen sind, von `0` (ruhige Glut) bis `100`. Standard ist `60`.
 
 **uart-sink**: Gibt die LED-Farben über eine serielle Schnittstelle wie `/dev/ttyUSB0` aus. Ein Mikrocontroller wertet die Daten aus und steuert damit z.B. WS2811-Stripes an.
 
@@ -275,11 +286,11 @@ Neu geschriebene Komponenten müssen in `registrations.c` durch Hinzufügen zur 
 
 ## Web-Interface
 
-ambi-tv bringt eine eigene Bedienoberfläche mit, die im Browser am PC, Tablet oder Handy unter `http://raspi:8080/` läuft. Dort kann man das Ambilight ein- und ausschalten, den Modus wählen, eine feste Farbe setzen, Farbverlauf und Tempo des Mood-Lights einstellen und Helligkeit, Farbabgleich und (falls vorhanden) die Audiowerte verändern. Die Änderungen wirken sofort, werden aber nicht in die Konfigurationsdatei geschrieben. Nach einem Neustart gelten also wieder die Werte von dort.
+ambi-tv bringt eine eigene Bedienoberfläche mit, die im Browser am PC, Tablet oder Handy unter `http://raspi:8080/` läuft. Dort kann man das Ambilight ein- und ausschalten, den Modus wählen, eine feste Farbe setzen, Farbverlauf und Tempo des Mood-Lights, die Farbtemperatur des Weißlichts und die Intensität des Kaminfeuers einstellen und Helligkeit, Farbabgleich und (falls vorhanden) die Audiowerte verändern. Die Änderungen wirken sofort, werden aber nicht in die Konfigurationsdatei geschrieben. Nach einem Neustart gelten also wieder die Werte von dort.
 
 ![Web-Interface mit Mood-Light und Web-Light](doc/webif.png)
 
-Damit Mood-Light, feste Farbe und Audiowerte erscheinen, müssen die Instanzennamen der Prozessoren `mood`, `web` bzw. `audio-proc` enthalten, die der Senken `led-`, wie in der Beispiel-Konfigurationsdatei.
+Damit Mood-Light, Weißlicht, Kaminfeuer, feste Farbe und Audiowerte erscheinen, müssen die Instanzennamen der Prozessoren `mood`, `white`, `fire`, `web` bzw. `audio-proc` enthalten, die der Senken `led-`, wie in der Beispiel-Konfigurationsdatei.
 
 Der Port wird in der Konfigurationsdatei eingestellt. Ohne Angabe ist es 8080, mit `0` wird das Web-Interface abgeschaltet:
 
@@ -301,7 +312,7 @@ Die Antwort ist JSON (hier gekürzt):
      "values":{"brightness":100,"gamma-red":1.55,"intensity-red":100,"intensity-min-red":4,"rgb":"FF8000", ...}}
 
 - `on`, `mode`: ob das Ambilight läuft und welcher Modus gewählt ist (auch wenn es gerade aus ist).
-- `modes`: alle Programme der Konfigurationsdatei. `title` ist der Kommentar hinter dem Programmnamen, `kind` ist `color` bei Programmen mit fester Farbe, `audio` bei Audioprogrammen, `mood` beim Mood-Light und sonst leer.
+- `modes`: alle Programme der Konfigurationsdatei. `title` ist der Kommentar hinter dem Programmnamen, `kind` ist `color` bei Programmen mit fester Farbe, `audio` bei Audioprogrammen, `mood` beim Mood-Light, `white` beim Weißlicht, `fire` beim Kaminfeuer und sonst leer.
 - `waiting_for`: Name der Quelle, deren Gerät gerade fehlt (z.B. ein abgezogener Video-Grabber), sonst `null`.
 - `values`: nur die Werte, die es mit dieser Konfiguration gibt.
 
@@ -314,6 +325,8 @@ Die Antwort ist JSON (hier gekürzt):
 - `rgb`: RRGGBB (hexadezimal)
 - `sensitivity`: 0 ... 1000, `smoothing`: 0 ... 7 (Summe aus 1 = Falloff, 2 = Average, 4 = Integral), `linear`: 0 oder 1
 - `mood-type`: Farbdarstellung des Mood-Lights, 0 = diagonal, 1 = umlaufend, 2 = einfarbig (wie `mode` beim **mood-light-processor**), `mood-speed`: 0.00 ... 100 (0 = Farben stehen still). Beides gilt für das laufende Mood-Light, sonst für das erste in der Konfigurationsdatei, und nur bis zum nächsten Start von ambi-tv
+- `white-temp`: Farbtemperatur des Weißlichts, 2000 ... 6500
+- `fire-intensity`: Intensität des Kaminfeuers, 0 ... 100
 
 Die Antwort sieht aus wie bei `/api/status`. Ist ein Wert ungültig, wird nichts verändert und es kommt ein HTTP-Fehler mit einer Begründung, z.B. `{"error":"invalid value","key":"brightness"}`.
 
@@ -358,6 +371,12 @@ Nicht vergessen: statt "color" die Farben "red", "green" oder "blue" einsetzen.
 
 *Mood-Light: Geschwindigkeit setzen (0.00 - 100):*  
 `http://raspi:port?mood-speed=n.nn`
+
+*Weißlicht: Farbtemperatur setzen (2000 - 6500):*  
+`http://raspi:port?white-temp=nnnn`
+
+*Kaminfeuer: Intensität setzen (0 - 100):*  
+`http://raspi:port?fire-intensity=nnn`
 
 *Webcolor setzen (hexadezimal):*  
 `http://raspi:port?rgb=RRGGBB`
