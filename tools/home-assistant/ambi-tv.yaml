@@ -1,0 +1,296 @@
+# ambi-tv als Lampe in Home Assistant
+#
+# 1. Diese Datei in das Home-Assistant-Verzeichnis kopieren (neben configuration.yaml).
+# 2. Unten an beiden Stellen "raspi" durch die IP-Adresse des Raspberry ersetzen.
+# 3. In der configuration.yaml einbinden (gibt es "homeassistant:" schon, nur "packages:" ergänzen):
+#
+#      homeassistant:
+#        packages:
+#          ambi_tv: !include ambi-tv.yaml
+#
+# 4. Unter Entwicklerwerkzeuge -> YAML die Konfiguration prüfen und Home Assistant neu starten.
+#
+# Danach gibt es "light.hintergrundlicht". Die Programme von ambi-tv erscheinen dort als Effekte. Eine
+# Farbe schaltet auf das Web-Light, eine Farbtemperatur auf das Weißlicht. Beide Programme müssen
+# dafür in der ambi-tv.conf stehen.
+#
+# Sprachassistenten kennen meist keine Effekte. Für sie gibt es am Ende der Datei je Programm einen
+# Schalter ("Alexa, Kaminfeuer an"). Ausschalten führt zurück zum Standardmodus. Die Namen in den
+# Anführungszeichen hinter "titel" müssen den Titeln in der ambi-tv.conf entsprechen.
+
+rest:
+  - resource: "http://raspi:8080/api/status"
+    scan_interval: 10
+    timeout: 5
+    sensor:
+      - name: "ambi-tv Status"
+        unique_id: ambi_tv_status
+        value_template: "{{ 'on' if value_json.on else 'off' }}"
+        json_attributes:
+          - mode
+          - modes
+          - values
+          - waiting_for
+
+rest_command:
+  ambi_tv:
+    url: "http://raspi:8080/api/set?{{ query }}"
+    timeout: 5
+
+# Setzt Werte und übernimmt die Antwort sofort. Beispiel für eigene Automationen:
+#   action: script.ambi_tv_setzen
+#   data:
+#     query: "mode=on&fire-intensity=80"
+script:
+  ambi_tv_setzen:
+    alias: "ambi-tv: Werte setzen"
+    mode: queued
+    fields:
+      query:
+        description: "Werte der API, z.B. mode=on&brightness=80"
+        required: true
+        selector:
+          text:
+    sequence:
+      - action: rest_command.ambi_tv
+        data:
+          query: "{{ query }}"
+        response_variable: antwort
+      - condition: template
+        value_template: "{{ antwort.status == 200 }}"
+      - event: ambi_tv_antwort
+        event_data:
+          status: "{{ antwort.content }}"
+      - action: homeassistant.update_entity
+        target:
+          entity_id: sensor.ambi_tv_status
+
+template:
+  # Aktueller Zustand: aus der Abfrage oder sofort aus der Antwort auf einen Befehl
+  - triggers:
+      - trigger: state
+        entity_id: sensor.ambi_tv_status
+      - trigger: event
+        event_type: ambi_tv_antwort
+        id: antwort
+      - trigger: homeassistant
+        event: start
+      - trigger: event
+        event_type: event_template_reloaded
+    sensor:
+      - name: "ambi-tv Zustand"
+        unique_id: ambi_tv_zustand
+        availability: "{{ trigger.id == 'antwort' or states('sensor.ambi_tv_status') in ['on', 'off'] }}"
+        state: >-
+          {% if trigger.id == 'antwort' %}{{ 'on' if trigger.event.data.status.on else 'off' }}
+          {%- else %}{{ states('sensor.ambi_tv_status') }}{% endif %}
+        attributes:
+          mode: >-
+            {{ trigger.event.data.status.get('mode') if trigger.id == 'antwort' else state_attr('sensor.ambi_tv_status', 'mode') }}
+          modes: >-
+            {{ trigger.event.data.status.get('modes') if trigger.id == 'antwort' else state_attr('sensor.ambi_tv_status', 'modes') }}
+          values: >-
+            {{ trigger.event.data.status.get('values') if trigger.id == 'antwort' else state_attr('sensor.ambi_tv_status', 'values') }}
+          waiting_for: >-
+            {{ trigger.event.data.status.get('waiting_for') if trigger.id == 'antwort' else state_attr('sensor.ambi_tv_status', 'waiting_for') }}
+
+  - light:
+      - name: "Hintergrundlicht"
+        unique_id: ambi_tv_light
+        availability: "{{ states('sensor.ambi_tv_zustand') in ['on', 'off'] }}"
+        state: "{{ is_state('sensor.ambi_tv_zustand', 'on') }}"
+        level: >-
+          {{ ((state_attr('sensor.ambi_tv_zustand', 'values') or {}).get('brightness', 100) * 2.55) | round | int }}
+        min_kelvin: "{{ 2000 }}"
+        max_kelvin: "{{ 6500 }}"
+        # Die Farbe gilt nur beim Web-Light. Sonst wird die Farbtemperatur gemeldet, denn ohne eins von
+        # beiden zeigt Home Assistant die Helligkeit nicht an.
+        temperature_kelvin: >-
+          {% set v = state_attr('sensor.ambi_tv_zustand', 'values') or {} %}
+          {% set m = (state_attr('sensor.ambi_tv_zustand', 'modes') or [])
+             | selectattr('id', 'eq', state_attr('sensor.ambi_tv_zustand', 'mode')) | list %}
+          {{ v.get('white-temp') if m and m[0].kind != 'color' else none }}
+        rgb: >-
+          {% set v = state_attr('sensor.ambi_tv_zustand', 'values') or {} %}
+          {% set m = (state_attr('sensor.ambi_tv_zustand', 'modes') or [])
+             | selectattr('id', 'eq', state_attr('sensor.ambi_tv_zustand', 'mode')) | list %}
+          {% if m and m[0].kind == 'color' %}
+            {% set c = v['rgb'] %}
+            {{ (c[0:2] | int(0, 16), c[2:4] | int(0, 16), c[4:6] | int(0, 16)) }}
+          {% else %}
+            {{ none }}
+          {% endif %}
+        effect_list: >-
+          {{ (state_attr('sensor.ambi_tv_zustand', 'modes') or []) | map(attribute='title') | list }}
+        effect: >-
+          {{ (state_attr('sensor.ambi_tv_zustand', 'modes') or [])
+             | selectattr('id', 'eq', state_attr('sensor.ambi_tv_zustand', 'mode'))
+             | map(attribute='title') | first | default(none) }}
+        turn_on:
+          - action: script.ambi_tv_setzen
+            data:
+              query: "mode=on"
+        turn_off:
+          - action: script.ambi_tv_setzen
+            data:
+              query: "mode=off"
+        set_level:
+          - action: script.ambi_tv_setzen
+            data:
+              query: "mode=on&brightness={{ [1, (brightness / 2.55) | round | int] | max }}"
+        set_temperature:
+          - action: script.ambi_tv_setzen
+            data:
+              query: >-
+                {% set m = state_attr('sensor.ambi_tv_zustand', 'modes') | selectattr('kind', 'eq', 'white') | first -%}
+                mode={{ m.id }}&white-temp={{ [2000, [6500, color_temp_kelvin | int] | min] | max }}
+                {%- if brightness is defined and brightness %}&brightness={{ [1, (brightness / 2.55) | round | int] | max }}{% endif %}
+        set_rgb:
+          - action: script.ambi_tv_setzen
+            data:
+              query: >-
+                {% set m = state_attr('sensor.ambi_tv_zustand', 'modes') | selectattr('kind', 'eq', 'color') | first -%}
+                mode={{ m.id }}&rgb={{ '%02X%02X%02X' | format(r | int, g | int, b | int) }}
+                {%- if brightness is defined and brightness %}&brightness={{ [1, (brightness / 2.55) | round | int] | max }}{% endif %}
+        set_effect:
+          - action: script.ambi_tv_setzen
+            data:
+              query: >-
+                {% set m = state_attr('sensor.ambi_tv_zustand', 'modes') | selectattr('title', 'eq', effect) | first -%}
+                mode={{ m.id }}
+                {%- if brightness is defined and brightness %}&brightness={{ [1, (brightness / 2.55) | round | int] | max }}{% endif %}
+
+  - switch:
+      - name: "Standardmodus"
+        unique_id: ambi_tv_standard
+        icon: mdi:television-ambient-light
+        availability: >-
+          {% set titel = 'Standardmodus' %}
+          {{ states('sensor.ambi_tv_zustand') in ['on', 'off']
+             and titel in (state_attr('sensor.ambi_tv_zustand', 'modes') or []) | map(attribute='title') | list }}
+        state: >-
+          {% set titel = 'Standardmodus' %}
+          {{ is_state('sensor.ambi_tv_zustand', 'on')
+             and (state_attr('sensor.ambi_tv_zustand', 'modes') or [])
+                 | selectattr('id', 'eq', state_attr('sensor.ambi_tv_zustand', 'mode'))
+                 | map(attribute='title') | first | default('') == titel }}
+        turn_on:
+          - action: script.ambi_tv_setzen
+            data:
+              query: >-
+                {% set titel = 'Standardmodus' %}
+                {{- 'mode=%d' | format((state_attr('sensor.ambi_tv_zustand', 'modes') | selectattr('title', 'eq', titel) | first).id) }}
+        turn_off:
+          - condition: state
+            entity_id: sensor.ambi_tv_zustand
+            state: "on"
+          - condition: template
+            value_template: >-
+              {% set titel = 'Standardmodus' %}
+              {{ (state_attr('sensor.ambi_tv_zustand', 'modes') | selectattr('title', 'eq', titel) | first).id
+                 == state_attr('sensor.ambi_tv_zustand', 'mode') }}
+          - action: script.ambi_tv_setzen
+            data:
+              query: "mode=off"
+
+      - name: "Kaminfeuer"
+        unique_id: ambi_tv_kaminfeuer
+        icon: mdi:fireplace
+        availability: >-
+          {% set titel = 'Kaminfeuer' %}
+          {{ states('sensor.ambi_tv_zustand') in ['on', 'off']
+             and titel in (state_attr('sensor.ambi_tv_zustand', 'modes') or []) | map(attribute='title') | list }}
+        state: >-
+          {% set titel = 'Kaminfeuer' %}
+          {{ is_state('sensor.ambi_tv_zustand', 'on')
+             and (state_attr('sensor.ambi_tv_zustand', 'modes') or [])
+                 | selectattr('id', 'eq', state_attr('sensor.ambi_tv_zustand', 'mode'))
+                 | map(attribute='title') | first | default('') == titel }}
+        turn_on:
+          - action: script.ambi_tv_setzen
+            data:
+              query: >-
+                {% set titel = 'Kaminfeuer' %}
+                {{- 'mode=%d' | format((state_attr('sensor.ambi_tv_zustand', 'modes') | selectattr('title', 'eq', titel) | first).id) }}
+        turn_off:
+          - condition: state
+            entity_id: sensor.ambi_tv_zustand
+            state: "on"
+          - condition: template
+            value_template: >-
+              {% set titel = 'Kaminfeuer' %}
+              {{ (state_attr('sensor.ambi_tv_zustand', 'modes') | selectattr('title', 'eq', titel) | first).id
+                 == state_attr('sensor.ambi_tv_zustand', 'mode') }}
+          - action: script.ambi_tv_setzen
+            data:
+              query: >-
+                {% set titel = 'Standardmodus' %}
+                {{- 'mode=%d' | format((state_attr('sensor.ambi_tv_zustand', 'modes') | selectattr('title', 'eq', titel) | first).id) }}
+
+      - name: "Weißlicht"
+        unique_id: ambi_tv_weisslicht
+        icon: mdi:lightbulb
+        availability: >-
+          {% set titel = 'Weißlicht' %}
+          {{ states('sensor.ambi_tv_zustand') in ['on', 'off']
+             and titel in (state_attr('sensor.ambi_tv_zustand', 'modes') or []) | map(attribute='title') | list }}
+        state: >-
+          {% set titel = 'Weißlicht' %}
+          {{ is_state('sensor.ambi_tv_zustand', 'on')
+             and (state_attr('sensor.ambi_tv_zustand', 'modes') or [])
+                 | selectattr('id', 'eq', state_attr('sensor.ambi_tv_zustand', 'mode'))
+                 | map(attribute='title') | first | default('') == titel }}
+        turn_on:
+          - action: script.ambi_tv_setzen
+            data:
+              query: >-
+                {% set titel = 'Weißlicht' %}
+                {{- 'mode=%d' | format((state_attr('sensor.ambi_tv_zustand', 'modes') | selectattr('title', 'eq', titel) | first).id) }}
+        turn_off:
+          - condition: state
+            entity_id: sensor.ambi_tv_zustand
+            state: "on"
+          - condition: template
+            value_template: >-
+              {% set titel = 'Weißlicht' %}
+              {{ (state_attr('sensor.ambi_tv_zustand', 'modes') | selectattr('title', 'eq', titel) | first).id
+                 == state_attr('sensor.ambi_tv_zustand', 'mode') }}
+          - action: script.ambi_tv_setzen
+            data:
+              query: >-
+                {% set titel = 'Standardmodus' %}
+                {{- 'mode=%d' | format((state_attr('sensor.ambi_tv_zustand', 'modes') | selectattr('title', 'eq', titel) | first).id) }}
+
+      - name: "Moodlight"
+        unique_id: ambi_tv_moodlight
+        icon: mdi:palette
+        availability: >-
+          {% set titel = 'Mood-Light' %}
+          {{ states('sensor.ambi_tv_zustand') in ['on', 'off']
+             and titel in (state_attr('sensor.ambi_tv_zustand', 'modes') or []) | map(attribute='title') | list }}
+        state: >-
+          {% set titel = 'Mood-Light' %}
+          {{ is_state('sensor.ambi_tv_zustand', 'on')
+             and (state_attr('sensor.ambi_tv_zustand', 'modes') or [])
+                 | selectattr('id', 'eq', state_attr('sensor.ambi_tv_zustand', 'mode'))
+                 | map(attribute='title') | first | default('') == titel }}
+        turn_on:
+          - action: script.ambi_tv_setzen
+            data:
+              query: >-
+                {% set titel = 'Mood-Light' %}
+                {{- 'mode=%d' | format((state_attr('sensor.ambi_tv_zustand', 'modes') | selectattr('title', 'eq', titel) | first).id) }}
+        turn_off:
+          - condition: state
+            entity_id: sensor.ambi_tv_zustand
+            state: "on"
+          - condition: template
+            value_template: >-
+              {% set titel = 'Mood-Light' %}
+              {{ (state_attr('sensor.ambi_tv_zustand', 'modes') | selectattr('title', 'eq', titel) | first).id
+                 == state_attr('sensor.ambi_tv_zustand', 'mode') }}
+          - action: script.ambi_tv_setzen
+            data:
+              query: >-
+                {% set titel = 'Standardmodus' %}
+                {{- 'mode=%d' | format((state_attr('sensor.ambi_tv_zustand', 'modes') | selectattr('title', 'eq', titel) | first).id) }}

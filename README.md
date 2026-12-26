@@ -381,6 +381,26 @@ Nicht vergessen: statt "color" die Farben "red", "green" oder "blue" einsetzen.
 *Webcolor setzen (hexadezimal):*  
 `http://raspi:port?rgb=RRGGBB`
 
+## Home Assistant
+
+Mit der Datei [tools/home-assistant/ambi-tv.yaml](tools/home-assistant/ambi-tv.yaml) erscheint ambi-tv in Home Assistant als Lampe `light.hintergrundlicht`. Sie lässt sich ein- und ausschalten und dimmen, die Programme aus der Konfigurationsdatei stehen als Effekte zur Auswahl. Eine Farbe schaltet auf das Web-Light, eine Farbtemperatur auf das Weißlicht. Beide Programme müssen dafür in der Konfigurationsdatei stehen.
+
+Die Datei neben die "configuration.yaml" kopieren, darin an beiden Stellen `raspi` durch die IP-Adresse des Raspi ersetzen und sie als Package einbinden:
+
+    homeassistant:
+      packages:
+        ambi_tv: !include ambi-tv.yaml
+
+Danach die Konfiguration prüfen und Home Assistant neu starten. Alle anderen Werte der API lassen sich in Automationen setzen:
+
+    action: script.ambi_tv_setzen
+    data:
+      query: "mode=on&fire-intensity=80"
+
+Sprachassistenten kennen meist keine Effekte. Deshalb legt die Datei zusätzlich die Schalter "Standardmodus", "Kaminfeuer", "Weißlicht" und "Moodlight" an, z.B. für "Alexa, Kaminfeuer an". Ausschalten führt zurück zum Standardmodus, beim Standardmodus selbst schaltet es das Ambilight aus. Die Schalter suchen die Programme nach ihrem Titel in der Konfigurationsdatei; heißen sie dort anders, muss man den Titel in der YAML-Datei anpassen.
+
+Home Assistant fragt den Zustand alle 10 Sekunden ab. So lange kann es dauern, bis dort eine Änderung aus dem Web-Interface oder vom Receiver sichtbar wird.
+
 ## Tools
 
 Für Linux-Receiver mit Neutrino und LUA-Unterstützung liegt in "tools/" ein LUA-Script, mit welchem man ambi-tv vom Receiver aus menügesteuert kontrollieren und parametrieren kann. Dazu "ambi-tv-config_lua.lua" und "ambi-tv-config_lua.cfg" in das Plugin-Verzeichnis kopieren (z.B. "/var/tuxbox/plugins") und die Plugins neu laden. IP-Adresse und Port des Raspi werden im Plugin unter "Netzwerkeinstellungen" eingetragen. Das LUA-Script benötigt ein ambi-tv mit der oben beschriebenen API. So sehen die Menüs aus:
